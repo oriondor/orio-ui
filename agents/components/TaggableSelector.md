@@ -121,6 +121,8 @@ function createSkill(name: string) {
 
 - `<orio-selector>` — base; for removable chips without search, use a custom
   `#trigger` with `<orio-tag removable>` (see its quick reference).
+- `<orio-searchable-selector>` — search inside the dropdown instead of the
+  trigger; single or multi-select, no create.
 - `<orio-tag>` — the chip primitive rendered in the trigger (`removable`
   adds a native remove button).
 - Public API reference: `docs/components/taggable-selector.md`.

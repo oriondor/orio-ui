@@ -47,6 +47,7 @@ from the frontmatter of those docs; do not edit by hand.
 - `NumberInput/Money.vue` — locale-aware currency amount input with fixed symbol affix, text-driven paste parsing and optional minor-unit (cents) model. **Read the agent doc first.**
 - `NumberInput/Vertical.vue` — number input variant with chevron up/down stacked on the right and press-and-hold repeat. **Read the agent doc first.**
 - `RadioButton.vue` — single radio option wrapping ControlElement; group by sharing the same v-model. **Read the agent doc first.**
+- `SearchableSelector.vue` — Selector with a sticky fuzzy-search field inside the dropdown; trigger keeps showing the selection, type-ahead opens the search. **Read the agent doc first.**
 - `SegmentedInput.vue` — fixed-length code input split into auto-advancing per-character segments for OTP / PIN entry. **Read the agent doc first.**
 - `Selector.vue` — button-triggered listbox in a popover; supports single and multi-select with string or object options. **Read the agent doc first.**
 - `Slider.vue` — single-value range slider over a native `<input type="range">` wrapping ControlElement; accent fill via CSS `v-bind(percent)`. **Read the agent doc first.**

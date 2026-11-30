@@ -222,6 +222,7 @@ demo also holds the scoped `.demo-tags-*` styles.
 ## Related
 
 - `<orio-taggable-selector>` — pre-built multi-select with tag chips.
+- `<orio-searchable-selector>` — pre-built Selector with a fuzzy search field in `#options-header`.
 - `<orio-list-item>` — the row primitive used inside the listbox.
 - `useListKeyboard` — keyboard nav composable.
 - `useFuzzySearch` — pair with `#options-header`/`#options-addon` for a search filter.
