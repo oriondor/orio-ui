@@ -42,6 +42,12 @@ combine with `useFuzzySearch` and slot `#options-addon`. Generic over
   highlight), Enter selects, Esc closes. `popoverToggleRef` is captured
   lazily from the trigger slot — the first keydown after mount may
   no-op if the popover hasn't initialized; subsequent keys work.
+- **Focus leaving the widget closes the list.** A `focusout` on the
+  Popover root (trigger) and on `.selector-content` closes when
+  `relatedTarget` is outside both (native Tab/Shift+Tab off the trigger,
+  focusing another control). A null `relatedTarget` (window switch, a
+  focused control unmounting, click on nothing focusable) is ignored —
+  click outside stays the Popover's `onClickOutside`.
 - **Mouse picks never move focus.** The listbox prevents default on
   `mousedown`, so clicking an option leaves focus where it was — the
   trigger, a `#trigger` input, or an `#options-header` search field — and

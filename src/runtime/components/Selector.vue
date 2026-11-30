@@ -137,6 +137,7 @@ const listboxLabel = computed(
 const selectorAttrs = computed(() => ({ getOptionKey, getOptionLabel }));
 
 const popoverRef = ref<{
+  $el?: Element;
   focusTrigger?: () => void;
   toggle?: (force?: boolean | null) => void;
 } | null>(null);
@@ -279,6 +280,17 @@ function keepFocusInWidget() {
       popoverRef.value?.focusTrigger?.();
     }
   });
+}
+
+// Focus moving to an element outside the trigger and the dropdown (Tab or
+// Shift+Tab off the widget, focusing another control) closes the list. No
+// relatedTarget (window switch, a focused control unmounting, a click on
+// nothing focusable) is left alone; clicks outside are the Popover's job.
+function closeOnFocusLeave(event: FocusEvent) {
+  const next = event.relatedTarget as Node | null;
+  if (!next || !contentRef.value || contentRef.value.contains(next)) return;
+  if (popoverRef.value?.$el?.contains(next)) return;
+  popoverRef.value?.toggle?.(false);
 }
 
 function onTriggerKeydown(
@@ -432,7 +444,12 @@ function createTriggerToggle(
 
 <template>
   <orio-control-element v-slot="{ control }" v-bind="controlProps">
-    <orio-popover ref="popoverRef" position="bottom-right" :offset="5">
+    <orio-popover
+      ref="popoverRef"
+      position="bottom-right"
+      :offset="5"
+      @focusout="closeOnFocusLeave"
+    >
       <template #default="{ toggle, isOpen }">
         <slot
           name="trigger"
@@ -493,6 +510,7 @@ function createTriggerToggle(
           @keydown="onContentKeydown($event, toggle)"
           @click.capture="onContentClickCapture"
           @click="keepFocusInWidget"
+          @focusout="closeOnFocusLeave"
         >
           <div
             v-if="$slots['options-header']"

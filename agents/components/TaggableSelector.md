@@ -43,7 +43,8 @@ renders the selection as a row of `<orio-tag>` chips. Read
   input (the trigger's last focusable) with the list open moves into the
   **Create "…"** button; Shift+Tab from it returns to the input (Popover's
   `focusTrigger` focuses the trigger's first focusable). No Create button or
-  closed list → native Tab. Activating Create (click, Enter, Space) clears
+  closed list → native Tab (focus leaving the widget closes the list,
+  Selector's `focusout` rule). Activating Create (click, Enter, Space) clears
   the search, so the button unmounts; Selector then refocuses the input
   (list stays open, Escape/Tab work).
 - **Opening seeds the highlight.** The input's `@click`/`@input` just call

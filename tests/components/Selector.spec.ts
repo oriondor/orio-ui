@@ -1,9 +1,10 @@
 import { describe, it, expect, vi, beforeAll } from "vitest";
-import { mount } from "@vue/test-utils";
+import { flushPromises, mount } from "@vue/test-utils";
 import { defineComponent, h, nextTick, ref } from "vue";
 import Selector from "../../src/runtime/components/Selector.vue";
 import ControlElement from "../../src/runtime/components/ControlElement.vue";
 import ListItem from "../../src/runtime/components/ListItem.vue";
+import Popover from "../../src/runtime/components/Popover.vue";
 import { i18n } from "../../src/runtime/i18n";
 
 const ControlStub = {
@@ -1098,6 +1099,90 @@ describe("Selector", () => {
         expect(headerProps!.highlightedIndex).toBe(1);
         wrapper.unmount();
       });
+    });
+  });
+
+  describe("focus leaving the widget", () => {
+    function mountWithNeighbours(slots = {}) {
+      const Host = defineComponent({
+        setup() {
+          return () =>
+            h("div", [
+              h("button", { class: "before", type: "button" }, "Before"),
+              h(Selector, { options: stringOptions, modelValue: null }, slots),
+              h("button", { class: "after", type: "button" }, "After"),
+            ]);
+        },
+      });
+      return mount(Host, {
+        attachTo: document.body,
+        global: {
+          plugins: [i18n],
+          stubs: {
+            "orio-control-element": ControlStub,
+            "orio-popover": Popover,
+            "orio-empty-state": EmptyStateStub,
+            "orio-icon": true,
+            "orio-list-item": ListItem,
+            "orio-check-box": true,
+          },
+        },
+      });
+    }
+
+    const isOpen = () => !!document.querySelector(".selector-content");
+
+    async function openFromTrigger(wrapper: ReturnType<typeof mount>) {
+      const trigger = wrapper.get(".selector-trigger").element as HTMLElement;
+      trigger.focus();
+      trigger.click();
+      await flushPromises();
+      expect(isOpen()).toBe(true);
+      return trigger;
+    }
+
+    it("closes when focus moves from the trigger to an outside element", async () => {
+      for (const target of [".after", ".before"]) {
+        const wrapper = mountWithNeighbours();
+        await openFromTrigger(wrapper);
+        (wrapper.get(target).element as HTMLElement).focus();
+        await flushPromises();
+        expect(isOpen()).toBe(false);
+        wrapper.unmount();
+      }
+    });
+
+    it("closes when focus moves from the dropdown to an outside element", async () => {
+      const wrapper = mountWithNeighbours({
+        "options-addon": () =>
+          h("button", { class: "addon", type: "button" }, "Add"),
+      });
+      await openFromTrigger(wrapper);
+      document.querySelector<HTMLElement>("button.addon")!.focus();
+      await flushPromises();
+      expect(isOpen()).toBe(true);
+      (wrapper.get(".after").element as HTMLElement).focus();
+      await flushPromises();
+      expect(isOpen()).toBe(false);
+      wrapper.unmount();
+    });
+
+    it("stays open when focus moves within the widget or to nowhere", async () => {
+      const wrapper = mountWithNeighbours({
+        "options-addon": () =>
+          h("button", { class: "addon", type: "button" }, "Add"),
+      });
+      const trigger = await openFromTrigger(wrapper);
+      const addon = document.querySelector<HTMLElement>("button.addon")!;
+      addon.focus();
+      trigger.focus();
+      await flushPromises();
+      expect(isOpen()).toBe(true);
+      // no relatedTarget: window switch, focused node removed, blank click
+      trigger.blur();
+      await flushPromises();
+      expect(isOpen()).toBe(true);
+      wrapper.unmount();
     });
   });
 

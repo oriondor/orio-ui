@@ -619,6 +619,19 @@ describe("TaggableSelector", () => {
       wrapper.unmount();
     });
 
+    it("closes when focus leaves the widget (no Create button)", async () => {
+      const outside = document.createElement("button");
+      document.body.append(outside);
+      const wrapper = mountReal({ allowCreate: false });
+      await typeAndOpen(wrapper);
+      expect(document.querySelector(".selector-content")).not.toBeNull();
+      outside.focus();
+      await flushPromises();
+      expect(document.querySelector(".selector-content")).toBeNull();
+      wrapper.unmount();
+      outside.remove();
+    });
+
     it("Shift+Tab from the Create button returns to the search input", async () => {
       const wrapper = mountReal();
       const input = await typeAndOpen(wrapper);

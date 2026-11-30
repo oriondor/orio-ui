@@ -398,6 +398,8 @@ A disabled selector is not focusable and does not open.
 }
 </style>
 
+The list closes when focus moves outside the selector — <kbd>Tab</kbd> / <kbd>Shift</kbd>+<kbd>Tab</kbd> off the trigger, or a click outside.
+
 ## Usage
 
 ### Simple String Array
