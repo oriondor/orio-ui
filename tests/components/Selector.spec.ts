@@ -512,6 +512,28 @@ describe("Selector", () => {
       wrapper.unmount();
     });
 
+    it("Tab inside a custom trigger stays native until its last focusable", () => {
+      const wrapper = mountOpen(searchAddon, {
+        trigger: (slotProps: { triggerKeydown: (e: KeyboardEvent) => void }) =>
+          h("div", { class: "custom", onKeydown: slotProps.triggerKeydown }, [
+            h("input", { class: "inner-first", "aria-label": "First" }),
+            h("button", { class: "inner-middle", type: "button" }, "Mid"),
+            h("input", { class: "inner-last", "aria-label": "Last" }),
+          ]),
+      });
+      for (const name of ["inner-first", "inner-middle"]) {
+        const inner = wrapper.get(`.${name}`).element as HTMLElement;
+        inner.focus();
+        expect(press(inner, "Tab").defaultPrevented).toBe(false);
+        expect(document.activeElement).toBe(inner);
+      }
+      const last = wrapper.get("input.inner-last").element as HTMLElement;
+      last.focus();
+      expect(press(last, "Tab").defaultPrevented).toBe(true);
+      expect(document.activeElement).toBe(wrapper.get("input.first").element);
+      wrapper.unmount();
+    });
+
     it("Shift+Tab from the first addon control returns to the trigger", () => {
       const wrapper = mountOpen(searchAddon);
       const event = press(wrapper.get("input.first").element, "Tab", {
@@ -624,6 +646,68 @@ describe("Selector", () => {
       expect(placeholder.get("ul[role=listbox]").attributes("aria-label")).toBe(
         "Select an option",
       );
+    });
+
+    describe("a focused addon control that unmounts", () => {
+      function mountVanishing() {
+        const shown = ref(true);
+        const wrapper = mountOpen(() =>
+          shown.value
+            ? h(
+                "button",
+                {
+                  class: "vanish",
+                  type: "button",
+                  onClick: (event: MouseEvent) => {
+                    shown.value = false;
+                    // a real click runs microtasks (Vue's flush) between
+                    // listeners, so focus is already gone when it bubbles
+                    (event.currentTarget as HTMLElement).blur();
+                  },
+                },
+                "Create",
+              )
+            : h("span", "created"),
+        );
+        return wrapper;
+      }
+
+      it("hands focus back to the trigger", async () => {
+        const wrapper = mountVanishing();
+        const button = wrapper.get("button.vanish").element as HTMLElement;
+        button.focus();
+        button.click();
+        await nextTick();
+        await nextTick();
+        expect(wrapper.find("button.vanish").exists()).toBe(false);
+        expect(focusTriggerSpy).toHaveBeenCalledTimes(1);
+        expect(toggleSpy).not.toHaveBeenCalledWith(false);
+        wrapper.unmount();
+      });
+
+      it("leaves focus alone when the clicked control stays", async () => {
+        const wrapper = mountOpen(searchAddon);
+        const button = wrapper.get("button.last").element as HTMLElement;
+        button.focus();
+        button.click();
+        await nextTick();
+        await nextTick();
+        expect(document.activeElement).toBe(button);
+        expect(focusTriggerSpy).not.toHaveBeenCalled();
+        wrapper.unmount();
+      });
+
+      it("leaves focus alone when focus was not in the content", async () => {
+        const wrapper = mountVanishing();
+        (document.activeElement as HTMLElement | null)?.blur();
+        wrapper
+          .get("button.vanish")
+          .element.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+        await nextTick();
+        await nextTick();
+        expect(focusTriggerSpy).not.toHaveBeenCalled();
+        wrapper.unmount();
+      });
     });
 
     it("Enter on an addon button is left to the button", () => {

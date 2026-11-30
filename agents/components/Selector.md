@@ -76,7 +76,8 @@ combine with `useFuzzySearch` and slot `#options-addon`. Generic over
   Wire `triggerKeydown` onto your element's `@keydown` to reuse the roving
   list navigation (arrows/Home/End/Enter/Escape); it skips typing keys when
   the event comes from an inner `<input>`/editable (only
-  ArrowUp/ArrowDown/Escape pass through). **`toggle` seeds the highlight
+  ArrowUp/ArrowDown/Escape pass through, plus Tab from the trigger's last
+  focusable into the open addon). **`toggle` seeds the highlight
   itself** — opening the list (`toggle(true)`, or `toggle()` from a closed
   state) resets the roving highlight to the selected/first item, so a custom
   trigger just opens and never manages the highlight. `selectHighlighted()`
@@ -107,7 +108,10 @@ combine with `useFuzzySearch` and slot `#options-addon`. Generic over
   on close. Without the slot, nothing is locked.
 - `#options-addon` — extra content rendered **after** the list (e.g. a
   "create new" button, a search input). Keyboard: Tab from the open trigger
-  (built-in or `triggerKeydown`) focuses its first focusable; ArrowUp/Down
+  (built-in or `triggerKeydown`) focuses its first focusable — from a custom
+  trigger only when Tab comes from the trigger element itself or its **last**
+  inner focusable (e.g. TaggableSelector's input); Tab between several inner
+  controls stays native; ArrowUp/Down
   in it move the list highlight and Enter in a text `<input>` selects it;
   plain Home/End in a text `<input>` move the highlight to first/last while
   the field is empty, otherwise they are `preventDefault`ed and move the
@@ -117,6 +121,11 @@ combine with `useFuzzySearch` and slot `#options-addon`. Generic over
   control returns to the trigger; Tab past its last control closes and
   continues after the trigger (no trap); Escape closes and refocuses the
   trigger (Popover). No focusable content means Tab behaves as before.
+  A header/addon control that unmounts while focused after a click (e.g.
+  TaggableSelector's Create button once the option exists) hands focus back
+  to the trigger (`focusTrigger`) with the list still open. Focus is read in
+  a `click` **capture** listener: a real click runs microtasks (Vue's
+  re-render) between listeners, so the control is already gone by bubble.
 
 ## Option ids, highlight and `open()`
 

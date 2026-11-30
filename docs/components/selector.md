@@ -486,7 +486,7 @@ const users = [
 | `options-header` | `{ toggle, listboxId, activeOptionId, highlightedIndex }` | Content pinned (sticky) above the list, e.g. a search field. `activeOptionId` is the highlighted option's id (each option is `${listboxId}-option-${index}`), for `aria-activedescendant`. Tab order and keys match `options-addon` (header first). While open the panel keeps the height it opened with, so filtering does not shrink it |
 | `option` | `{ option, toggle, selected, getOptionKey, getOptionLabel }` | Custom option rendering |
 | `no-options` | - | Custom empty state when no options |
-| `options-addon` | - | Additional content at bottom of dropdown. Tab from the open trigger moves into it; ArrowUp/ArrowDown and Enter in a text field drive the list, Home/End too while the field is empty (with text they move the caret, the list does not scroll); Shift+Tab and Escape return to the trigger |
+| `options-addon` | - | Additional content at bottom of dropdown. Tab from the open trigger moves into it (from a custom `#trigger`: from its last focusable control); ArrowUp/ArrowDown and Enter in a text field drive the list, Home/End too while the field is empty (with text they move the caret, the list does not scroll); Shift+Tab and Escape return to the trigger. A focused control that disappears after a click (e.g. a Create button) hands focus back to the trigger |
 
 ## Exposed
 

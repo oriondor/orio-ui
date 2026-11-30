@@ -1,6 +1,7 @@
 <script setup lang="ts" generic="T extends object">
 import {
   computed,
+  nextTick,
   ref,
   toRef,
   toRefs,
@@ -234,6 +235,15 @@ function isEventFromEditableElement(event: KeyboardEvent): boolean {
   );
 }
 
+// Tab leaves the trigger from the trigger itself or from the last focusable
+// inside a custom one (e.g. TaggableSelector's input); between several inner
+// controls Tab stays native.
+function isTriggerTabExit(event: KeyboardEvent): boolean {
+  const trigger = event.currentTarget as HTMLElement | null;
+  if (!trigger || event.target === trigger) return true;
+  return event.target === getFocusable(trigger).at(-1);
+}
+
 // A pick by click keeps focus where it was (option mousedown is prevented).
 // When that is a header/addon control, a closing single select unmounts it,
 // so hand focus back to the trigger.
@@ -244,6 +254,31 @@ function onOptionClick(
   const focusInContent = !!contentRef.value?.contains(document.activeElement);
   toggleOption(option, toggle);
   if (!props.multiple && focusInContent) popoverRef.value?.focusTrigger?.();
+}
+
+// A header/addon control that unmounts while focused (TaggableSelector's
+// Create button once its option exists) drops focus to <body>, where Tab and
+// Escape no longer reach the widget. Same handoff as onOptionClick: back to
+// the trigger, the list stays open. Focus is read in the capture phase:
+// browsers run microtasks (Vue's re-render) between listeners of a real
+// click, so by the bubble phase the control can already be gone.
+let clickStartedWithFocusInContent = false;
+
+function onContentClickCapture() {
+  clickStartedWithFocusInContent = !!contentRef.value?.contains(
+    document.activeElement,
+  );
+}
+
+function keepFocusInWidget() {
+  if (!clickStartedWithFocusInContent) return;
+  clickStartedWithFocusInContent = false;
+  nextTick(() => {
+    const active = document.activeElement;
+    if (contentRef.value && (!active || active === document.body)) {
+      popoverRef.value?.focusTrigger?.();
+    }
+  });
 }
 
 function onTriggerKeydown(
@@ -258,7 +293,7 @@ function onTriggerKeydown(
     event.key === "Tab" &&
     !event.shiftKey &&
     isOpen &&
-    !isEventFromEditableElement(event)
+    isTriggerTabExit(event)
   ) {
     const first = getContentFocusables()[0];
     if (first) {
@@ -451,6 +486,8 @@ function createTriggerToggle(
           class="selector-content"
           :style="[controlTokens, contentLockStyle]"
           @keydown="onContentKeydown($event, toggle)"
+          @click.capture="onContentClickCapture"
+          @click="keepFocusInWidget"
         >
           <div
             v-if="$slots['options-header']"

@@ -36,7 +36,13 @@ renders the selection as a row of `<orio-tag>` chips. Read
   contain the chips + `<input>`. Keydown is forwarded to Selector via the
   `triggerKeydown` slot prop, so arrow/Escape navigation of the list is the
   same as the plain Selector (Enter/Space/typing stay with the input). The
-  combobox sets `aria-controls` from the `listboxId` slot prop.
+  combobox sets `aria-controls` from the `listboxId` slot prop. Tab from the
+  input (the trigger's last focusable) with the list open moves into the
+  **Create "…"** button; Shift+Tab from it returns to the input (Popover's
+  `focusTrigger` focuses the trigger's first focusable). No Create button or
+  closed list → native Tab. Activating Create (click, Enter, Space) clears
+  the search, so the button unmounts; Selector then refocuses the input
+  (list stays open, Escape/Tab work).
 - **Opening seeds the highlight.** The input's `@click`/`@input` just call
   `toggle(true)`; the Selector's `toggle` seeds the roving highlight on open
   itself, so the list is keyboard-navigable from the first arrow press with
