@@ -42,6 +42,12 @@ combine with `useFuzzySearch` and slot `#options-addon`. Generic over
   highlight), Enter selects, Esc closes. `popoverToggleRef` is captured
   lazily from the trigger slot — the first keydown after mount may
   no-op if the popover hasn't initialized; subsequent keys work.
+- **Mouse picks never move focus.** The listbox prevents default on
+  `mousedown`, so clicking an option leaves focus where it was — the
+  trigger, a `#trigger` input, or an `#options-header` search field — and
+  arrows/Escape keep working after a click (multi-select stays open).
+  Interactive controls inside an `#option` slot therefore cannot take focus
+  by mouse; put them in `#options-header`/`#options-addon` instead.
 - **i18n keys are required.** The component calls `useI18n()` and
   references `selector.placeholder`, `selector.selected` ({count}), and
   `selector.noOptions`. Consumers must have these keys in their locale

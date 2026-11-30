@@ -9,6 +9,10 @@
     "create": "Створити \"{search}\"",
     "noMatches": "Збігів не знайдено"
   },
+  "searchableSelector": {
+    "searchPlaceholder": "Пошук…",
+    "noMatches": "Збігів не знайдено"
+  },
   "calendar": {
     "previousMonth": "Попередній місяць",
     "nextMonth": "Наступний місяць",

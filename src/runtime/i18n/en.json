@@ -9,6 +9,10 @@
     "create": "Create \"{search}\"",
     "noMatches": "No matches found"
   },
+  "searchableSelector": {
+    "searchPlaceholder": "Search…",
+    "noMatches": "No matches found"
+  },
   "calendar": {
     "previousMonth": "Previous month",
     "nextMonth": "Next month",

@@ -420,6 +420,8 @@ function createTriggerToggle(
               :highlightedIndex
             />
           </div>
+          <!-- mousedown.prevent: a pick keeps focus on the trigger or header
+               field, so arrows and Escape keep working after a mouse click -->
           <ul
             v-if="options.length"
             :id="listboxId"
@@ -427,6 +429,7 @@ function createTriggerToggle(
             role="listbox"
             :aria-label="listboxLabel"
             :aria-multiselectable="multiple || undefined"
+            @mousedown.prevent
           >
             <orio-list-item
               v-for="(option, index) in options"

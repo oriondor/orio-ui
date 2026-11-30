@@ -884,6 +884,32 @@ describe("Selector", () => {
     });
   });
 
+  it("option mousedown is prevented so focus stays on the trigger", async () => {
+    const wrapper = mount(Selector, {
+      props: { options: stringOptions, modelValue: [], multiple: true },
+      attachTo: document.body,
+      global: {
+        plugins: [i18n],
+        stubs: {
+          "orio-control-element": ControlStub,
+          "orio-popover": PopoverStub,
+          "orio-empty-state": EmptyStateStub,
+          "orio-icon": true,
+          "orio-list-item": ListItem,
+          "orio-check-box": true,
+        },
+      },
+    });
+    const option = wrapper.get('[role="option"]');
+    const mousedown = new MouseEvent("mousedown", {
+      bubbles: true,
+      cancelable: true,
+    });
+    option.element.dispatchEvent(mousedown);
+    expect(mousedown.defaultPrevented).toBe(true);
+    wrapper.unmount();
+  });
+
   it("renders a disabled trigger button when disabled", () => {
     const wrapper = mount(Selector, {
       props: { options: stringOptions, modelValue: null, disabled: true },
