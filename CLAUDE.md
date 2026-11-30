@@ -96,7 +96,7 @@ from the frontmatter of those docs; do not edit by hand.
 - `useFilter` — named filter group with v-bind bags, $-helpers, $active chips, $clearAll, optional URL sync via lazy import. **Read the agent doc first.**
 - `useFuzzySearch` — typed Fuse.js wrapper that returns a computed list of matched items (strings or objects).
 - `useInertia` — post-drag momentum loop that calls a tick callback with decaying velocity each frame. **Read the agent doc first.**
-- `useListKeyboard` — arrow / Home / End / Enter / Space / Esc handling for a flat indexable list with auto scroll-into-view. **Read the agent doc first.**
+- `useListKeyboard` — arrow / Home / End / Enter / Space / Esc handling for a flat indexable list with auto scroll-into-view (centered on reset). **Read the agent doc first.**
 - `useLongPress` — long-press detection on any element with move/cancel handling, Safari force click, and click swallow after trigger. **Read the agent doc first.**
 - `useMapStyle` — picks the OpenFreeMap style for light/dark mode and tints water/roads with the accent on an attached MapLibre map. **Read the agent doc first.**
 - `useModal` — returns a `modalProps` bag (show, origin, update handler) plus `openModal(event?)` that derives origin from a click target. **Read the agent doc first.**

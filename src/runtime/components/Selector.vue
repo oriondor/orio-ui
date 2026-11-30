@@ -173,13 +173,18 @@ const activeOptionId = computed(() =>
     : undefined,
 );
 
-// a filtered list can drop the highlighted row; re-seed it while open
+// A filtered list can drop the highlighted row; re-seed it while open.
+// Compare keys, not the array: a parent that rebuilds the same options on
+// every render must not reset the highlight after each multi-select pick.
 watch(
-  () => props.options,
-  () => {
-    if (contentRef.value) resetHighlight();
+  () => props.options.map(getOptionKey),
+  (keys, previousKeys) => {
+    if (!contentRef.value) return;
+    const unchanged =
+      keys.length === previousKeys.length &&
+      keys.every((optionKey, index) => optionKey === previousKeys[index]);
+    if (!unchanged) resetHighlight();
   },
-  { deep: 1 },
 );
 
 // header and addon controls form one Tab sequence, header first
@@ -189,7 +194,10 @@ function getContentFocusables(): HTMLElement[] {
 
 // With a header (e.g. a search field) filtering shrinks the list; keep the
 // height it opened with so a popover flipped above the trigger does not jump.
-// The scroll padding keeps highlighted rows clear of the sticky header.
+// Rows get a scroll-margin of the header height so scrolling (nearest and
+// centered) keeps them clear of the sticky header. Not scroll-padding on the
+// container: that also applies when the browser reveals the caret of a
+// header input, so every keystroke would scroll the list (Chrome).
 const slots = useSlots();
 const contentLockStyle = ref<Record<string, string>>({});
 watch(
@@ -199,7 +207,7 @@ watch(
     if (!content || !slots["options-header"]) return;
     contentLockStyle.value = {
       minHeight: `${content.offsetHeight}px`,
-      scrollPaddingTop: `${headerRef.value?.offsetHeight ?? 0}px`,
+      "--selector-header-height": `${headerRef.value?.offsetHeight ?? 0}px`,
     };
   },
   { flush: "post" },
@@ -224,6 +232,18 @@ function isEventFromEditableElement(event: KeyboardEvent): boolean {
   return !!target.closest(
     "[contenteditable=''], [contenteditable='true'], [contenteditable='plaintext-only']",
   );
+}
+
+// A pick by click keeps focus where it was (option mousedown is prevented).
+// When that is a header/addon control, a closing single select unmounts it,
+// so hand focus back to the trigger.
+function onOptionClick(
+  option: SelectableOption,
+  toggle: (force?: boolean | null) => void,
+) {
+  const focusInContent = !!contentRef.value?.contains(document.activeElement);
+  toggleOption(option, toggle);
+  if (!props.multiple && focusInContent) popoverRef.value?.focusTrigger?.();
 }
 
 function onTriggerKeydown(
@@ -440,7 +460,7 @@ function createTriggerToggle(
               role="option"
               :aria-selected="isOptionSelected(option)"
               :class="{ highlighted: index === highlightedIndex }"
-              @click="toggleOption(option, toggle)"
+              @click="onOptionClick(option, toggle)"
               @mouseenter="highlightedIndex = index"
             >
               <slot
@@ -537,6 +557,7 @@ function createTriggerToggle(
 
     :deep(.list-item) {
       padding: var(--control-py) var(--control-px);
+      scroll-margin-top: var(--selector-header-height, 0px);
       cursor: pointer;
 
       &.highlighted:not(.selected) {

@@ -181,7 +181,7 @@ All [Selector](/components/selector) slots are forwarded except `#options-header
 
 | Slot              | Description                                                                 |
 | ----------------- | --------------------------------------------------------------------------- |
-| `trigger`         | Replace the trigger button (see Selector).                                  |
+| `trigger`         | Replace the trigger button (see Selector). Spread the `attrs` slot prop onto your trigger (`v-bind="attrs"`): it carries the type-ahead listener, without it typing on the trigger does nothing. |
 | `trigger-content` | Replace the inside of the trigger button.                                   |
 | `trigger-label`   | Replace only the trigger label.                                             |
 | `option`          | Replace each option row's content.                                          |

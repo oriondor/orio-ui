@@ -34,7 +34,9 @@ keyboard are Selector's.
   lists prefer plain `<orio-selector>`.
 - **Type-ahead:** a printable key (no Ctrl/Meta/Alt, not Space) on the
   focused trigger opens the list, focuses the search and sets it to that
-  character. Disabled → no open, no type-ahead.
+  character. Disabled → no open, no type-ahead. The listener rides on
+  `$attrs`: a custom `#trigger` must spread the `attrs` slot prop onto its
+  focusable element (`v-bind="attrs"`), or type-ahead does nothing.
 - **Escape in the search:** non-empty → clears it, list stays open; empty →
   closes and refocuses the trigger.
 - **`#options-header` is owned by the component** (it holds the search

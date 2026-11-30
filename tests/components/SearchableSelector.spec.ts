@@ -182,6 +182,17 @@ describe("SearchableSelector", () => {
     expect(document.activeElement).toBe(trigger());
   });
 
+  it("E10: single-select mouse click closes and focuses the trigger", async () => {
+    mountSearchable();
+    await openByClick();
+    await type("che");
+    (document.querySelector('[role="option"]') as HTMLElement).click();
+    await settle();
+    expect(wrapper!.props("modelValue")).toBe("Cherry");
+    expect(searchInput()).toBeNull();
+    expect(document.activeElement).toBe(trigger());
+  });
+
   it("E11: multi-select pick keeps the list, search and focus", async () => {
     mountSearchable({ multiple: true, modelValue: [] });
     await openByClick();

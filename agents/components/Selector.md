@@ -100,9 +100,11 @@ combine with `useFuzzySearch` and slot `#options-addon`. Generic over
   sequence (header first): Tab from the trigger lands on the first header
   control, Shift+Tab from it returns to the trigger, Tab past the last addon
   control closes. With the slot present, `.selector-content` locks its
-  `min-height` to the height measured at open (and sets `scroll-padding-top`
-  to the header height so highlighted rows scroll clear of it); both reset on
-  close. Without the slot, nothing is locked.
+  `min-height` to the height measured at open (and sets
+  `--selector-header-height`, used as the rows' `scroll-margin-top`, so
+  highlighted rows scroll clear of it — not `scroll-padding-top`, which made
+  Chrome scroll the list on every keystroke in a header input); both reset
+  on close. Without the slot, nothing is locked.
 - `#options-addon` — extra content rendered **after** the list (e.g. a
   "create new" button, a search input). Keyboard: Tab from the open trigger
   (built-in or `triggerKeydown`) focuses its first focusable; ArrowUp/Down
@@ -117,10 +119,11 @@ combine with `useFuzzySearch` and slot `#options-addon`. Generic over
 - **Every option `<li>` has `id="${listboxId}-option-${index}"`** — unique
   per Selector (`useId`), index-based, so ids follow the current `options`
   array, not the option identity.
-- **Changing `options` while open re-seeds the highlight** (deep watch, one
-  level) to the selected option in the new list, else 0, else -1 when empty
+- **Changing `options` while open re-seeds the highlight** (only when the option keys change — a rebuilt array with the same keys is ignored) to the selected option in the new list, else 0, else -1 when empty
   (Enter is then a no-op). Changes while closed are ignored; the next open
-  seeds it anyway.
+  seeds it anyway. Every seed (open, `open()`, re-seed) scrolls the
+  highlighted row to the vertical center of `.selector-content` (below the
+  header) without scrolling the page; arrow keys scroll it `nearest`.
 - **`defineExpose({ open })`** — `selectorRef.open()` opens the popover (via
   Popover's exposed `toggle`) and seeds the highlight. No-op before mount.
 

@@ -2,7 +2,7 @@
 kind: composable
 category: Composables
 purpose: arrow-key flat list navigation, listbox keyboard, dropdown keys
-short: arrow / Home / End / Enter / Space / Esc handling for a flat indexable list with auto scroll-into-view
+short: arrow / Home / End / Enter / Space / Esc handling for a flat indexable list with auto scroll-into-view (centered on reset)
 invariants: true
 ---
 
@@ -36,6 +36,15 @@ item into view, and emits open/close/select callbacks. Used internally by
   open state.
 - **Every matched key calls `e.preventDefault()`**, except Escape while
   closed. Unmatched keys bubble. Space is registered as `" "` (single space string).
+- **Two scroll modes.** `reset()` (open / re-seed) puts the highlighted
+  row in the vertical **center** of the list's scroll container; arrow /
+  Home / End moves use `scrollIntoView({ block: "nearest" })`. Centering
+  sets `scrollTop` on the first ancestor of `listRef` (inclusive) whose
+  `overflow-y` is `auto` / `scroll` / `hidden` — never the window or any
+  other ancestor (`scrollIntoView({ block: "center" })` would scroll them
+  all; its `container: "nearest"` option is Chromium-only). Rows near the
+  edges clamp to the scroll range. Container `scroll-padding-*` and row
+  `scroll-margin-*` are honoured like native `block: "center"`.
 - **Highlight clamps to `[0, count - 1]`.** `highlight(-1)` lands on 0,
   `highlight(99)` on `count - 1`.
 
@@ -48,9 +57,14 @@ item into view, and emits open/close/select callbacks. Used internally by
   text input or button that already handles space, the preventDefault
   may swallow it. Wire `onKeydown` on the listbox container or wrapping
   focusable element, not on inputs.
-- **`reset()` calls `scrollIntoView` on `nextTick`** — the list element
-  must be in the DOM by then. Calling `reset()` before mounting the
-  list won't scroll until after the next tick.
+- **`reset()` centers on `nextTick`** — the list element must be in the
+  DOM by then, or nothing scrolls.
+- **Sticky header above the list: use row `scroll-margin-top`, not
+  container `scroll-padding-top`.** Both keep rows clear of the header for
+  `nearest` and centering, but scroll-padding also applies when Chrome
+  reveals the caret of an input inside the header, so each keystroke
+  scrolls the list and undoes the centering. `<orio-selector>` sets the
+  margin via `--selector-header-height`.
 - **No type-ahead** ("press 'a' to jump to next item starting with a").
   Implement upstream if needed.
 

@@ -792,6 +792,50 @@ describe("Selector", () => {
       wrapper.unmount();
     });
 
+    it("keeps the highlight when a new array carries the same options", async () => {
+      const wrapper = mountSelector({ multiple: true, modelValue: ["Alpha"] });
+      await openList(wrapper);
+      const input = wrapper.get("input.search").element;
+      press(input, "ArrowDown");
+      press(input, "ArrowDown");
+      await nextTick();
+      expect(headerProps!.highlightedIndex).toBe(2);
+
+      // a parent that rebuilds its options array on every render
+      await wrapper.setProps({ options: [...threeOptions] });
+      expect(headerProps!.highlightedIndex).toBe(2);
+
+      await wrapper.setProps({ options: ["Alpha", "Gamma"] });
+      expect(headerProps!.highlightedIndex).toBe(0);
+      wrapper.unmount();
+    });
+
+    it("a single-select click from the header refocuses the trigger", async () => {
+      const wrapper = mountSelector();
+      await openList(wrapper);
+      (wrapper.get("input.search").element as HTMLInputElement).focus();
+      await wrapper.findAll("li")[1]!.trigger("click");
+      expect(wrapper.emitted("update:modelValue")!.at(-1)).toEqual(["Beta"]);
+      expect(focusTriggerSpy).toHaveBeenCalledTimes(1);
+      wrapper.unmount();
+    });
+
+    it("a click with focus outside the content leaves focus alone", async () => {
+      const wrapper = mountSelector();
+      await openList(wrapper);
+      (wrapper.get(".selector-trigger").element as HTMLElement).focus();
+      await wrapper.findAll("li")[1]!.trigger("click");
+      expect(focusTriggerSpy).not.toHaveBeenCalled();
+
+      const multi = mountSelector({ multiple: true, modelValue: [] });
+      await openList(multi);
+      (multi.get("input.search").element as HTMLInputElement).focus();
+      await multi.findAll("li")[1]!.trigger("click");
+      expect(focusTriggerSpy).not.toHaveBeenCalled();
+      multi.unmount();
+      wrapper.unmount();
+    });
+
     it("ignores option changes while closed and re-seeds on the next open", async () => {
       const wrapper = mountSelector();
       await openList(wrapper);
@@ -816,7 +860,7 @@ describe("Selector", () => {
       await openList(withHeader);
       const style = withHeader.get(".selector-content").attributes("style");
       expect(style).toContain("min-height: 120px");
-      expect(style).toContain("scroll-padding-top: 120px");
+      expect(style).toContain("--selector-header-height: 120px");
       withHeader.get(".selector-trigger").trigger("click");
       await nextTick();
       await openList(withHeader);
