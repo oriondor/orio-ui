@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeAll } from "vitest";
 import { mount } from "@vue/test-utils";
-import { defineComponent, h, nextTick } from "vue";
+import { defineComponent, h, nextTick, ref } from "vue";
 import Selector from "../../src/runtime/components/Selector.vue";
 import ControlElement from "../../src/runtime/components/ControlElement.vue";
 import ListItem from "../../src/runtime/components/ListItem.vue";
@@ -629,6 +629,257 @@ describe("Selector", () => {
       const event = press(wrapper.get("button.last").element, "Enter");
       expect(event.defaultPrevented).toBe(false);
       expect(wrapper.emitted("update:modelValue")).toBeUndefined();
+      wrapper.unmount();
+    });
+  });
+
+  describe("options-header and option ids", () => {
+    const toggleSpy = vi.fn();
+    const focusTriggerSpy = vi.fn();
+    // renders the content only while open, like the real Popover
+    const StatefulPopoverStub = defineComponent({
+      name: "StatefulPopoverStub",
+      setup(_, { slots, expose }) {
+        const isOpen = ref(false);
+        const toggle = (force: boolean | null = null) => {
+          toggleSpy(force);
+          isOpen.value = force ?? !isOpen.value;
+        };
+        expose({ focusTrigger: focusTriggerSpy, toggle });
+        return () =>
+          h("div", [
+            slots.default?.({ toggle, isOpen: isOpen.value }),
+            isOpen.value ? h("div", slots.content?.({ toggle })) : null,
+          ]);
+      },
+    });
+    const stubs = {
+      "orio-control-element": ControlStub,
+      "orio-popover": StatefulPopoverStub,
+      "orio-empty-state": EmptyStateStub,
+      "orio-icon": true,
+      "orio-list-item": ListItem,
+      "orio-check-box": true,
+    };
+    const threeOptions = ["Alpha", "Beta", "Gamma"];
+
+    interface HeaderProps {
+      listboxId: string;
+      activeOptionId: string | undefined;
+      highlightedIndex: number;
+    }
+    let headerProps: HeaderProps | undefined;
+    const searchHeader = (slotProps: HeaderProps) => {
+      headerProps = slotProps;
+      return h("input", { class: "search", "aria-label": "Search" });
+    };
+
+    function mountSelector(
+      props: Record<string, unknown> = {},
+      slots: Record<string, unknown> = { "options-header": searchHeader },
+    ) {
+      toggleSpy.mockClear();
+      focusTriggerSpy.mockClear();
+      headerProps = undefined;
+      return mount(Selector, {
+        props: { options: threeOptions, modelValue: null, ...props },
+        slots,
+        attachTo: document.body,
+        global: { plugins: [i18n], stubs },
+      });
+    }
+
+    async function openList(wrapper: ReturnType<typeof mountSelector>) {
+      (wrapper.vm as unknown as { open: () => void }).open();
+      await nextTick();
+      await nextTick();
+    }
+
+    function press(target: Element, key: string, init: KeyboardEventInit = {}) {
+      const event = new KeyboardEvent("keydown", {
+        key,
+        bubbles: true,
+        cancelable: true,
+        ...init,
+      });
+      target.dispatchEvent(event);
+      return event;
+    }
+
+    it("open() opens the list and highlights the selected option", async () => {
+      const wrapper = mountSelector({ modelValue: "Beta" });
+      expect(wrapper.find("ul").exists()).toBe(false);
+      await openList(wrapper);
+      expect(toggleSpy).toHaveBeenCalledWith(true);
+      expect(wrapper.findAll("li")[1]!.classes()).toContain("highlighted");
+      wrapper.unmount();
+    });
+
+    it("gives every option a listbox-scoped id and reports the active one", async () => {
+      const wrapper = mountSelector();
+      await openList(wrapper);
+      const listboxId = wrapper.get("ul").attributes("id")!;
+      const ids = wrapper.findAll("li").map((item) => item.attributes("id"));
+      expect(ids).toEqual(
+        [0, 1, 2].map((index) => `${listboxId}-option-${index}`),
+      );
+      expect(headerProps!.listboxId).toBe(listboxId);
+      expect(headerProps!.highlightedIndex).toBe(0);
+      expect(headerProps!.activeOptionId).toBe(ids[0]);
+
+      press(wrapper.get("input.search").element, "ArrowDown");
+      await nextTick();
+      expect(headerProps!.activeOptionId).toBe(ids[1]);
+      wrapper.unmount();
+    });
+
+    it("option ids differ between two selectors on one page", () => {
+      const wrapper = mount(
+        defineComponent({
+          render: () =>
+            h("div", [
+              h(Selector, { options: threeOptions, modelValue: null }),
+              h(Selector, { options: threeOptions, modelValue: null }),
+            ]),
+        }),
+        {
+          global: {
+            plugins: [i18n],
+            stubs: { ...stubs, "orio-popover": PopoverStub },
+          },
+        },
+      );
+      const ids = wrapper.findAll("li").map((item) => item.attributes("id"));
+      expect(ids).toHaveLength(6);
+      expect(new Set(ids).size).toBe(6);
+    });
+
+    it("renders the header before the list", async () => {
+      const wrapper = mountSelector();
+      await openList(wrapper);
+      const content = wrapper.get(".selector-content").element;
+      expect(content.firstElementChild!.classList).toContain(
+        "selector-options-header",
+      );
+      expect(content.firstElementChild!.nextElementSibling!.tagName).toBe("UL");
+      wrapper.unmount();
+    });
+
+    it("re-seeds the highlight when options shrink below it while open", async () => {
+      const wrapper = mountSelector();
+      await openList(wrapper);
+      const input = wrapper.get("input.search").element;
+      press(input, "End");
+      press(input, "ArrowDown");
+      press(input, "ArrowDown");
+      await nextTick();
+      expect(headerProps!.highlightedIndex).toBe(2);
+
+      await wrapper.setProps({ options: ["Gamma"] });
+      expect(headerProps!.highlightedIndex).toBe(0);
+      expect(wrapper.get("li").classes()).toContain("highlighted");
+
+      // the selected option stays highlighted when it survives the filter
+      await wrapper.setProps({ modelValue: "Gamma" });
+      await wrapper.setProps({ options: ["Alpha", "Gamma"] });
+      expect(headerProps!.highlightedIndex).toBe(1);
+
+      await wrapper.setProps({ options: [] });
+      expect(headerProps!.highlightedIndex).toBe(-1);
+      expect(headerProps!.activeOptionId).toBeUndefined();
+      press(input, "Enter");
+      expect(wrapper.emitted("update:modelValue")).toBeUndefined();
+      wrapper.unmount();
+    });
+
+    it("ignores option changes while closed and re-seeds on the next open", async () => {
+      const wrapper = mountSelector();
+      await openList(wrapper);
+      press(wrapper.get("input.search").element, "ArrowDown");
+      await wrapper.get(".selector-trigger").trigger("click");
+      expect(wrapper.find("ul").exists()).toBe(false);
+
+      // the watcher skips a closed list; this must not throw
+      await wrapper.setProps({ options: ["Gamma"] });
+
+      await openList(wrapper);
+      expect(headerProps!.highlightedIndex).toBe(0);
+      expect(wrapper.get("li").classes()).toContain("highlighted");
+      wrapper.unmount();
+    });
+
+    it("locks the content min-height while open only with a header", async () => {
+      const heightSpy = vi
+        .spyOn(HTMLElement.prototype, "offsetHeight", "get")
+        .mockReturnValue(120);
+      const withHeader = mountSelector();
+      await openList(withHeader);
+      const style = withHeader.get(".selector-content").attributes("style");
+      expect(style).toContain("min-height: 120px");
+      expect(style).toContain("scroll-padding-top: 120px");
+      withHeader.get(".selector-trigger").trigger("click");
+      await nextTick();
+      await openList(withHeader);
+      expect(withHeader.get(".selector-content").attributes("style")).toContain(
+        "min-height: 120px",
+      );
+      withHeader.unmount();
+
+      const plain = mountSelector({}, {});
+      await openList(plain);
+      expect(plain.find(".selector-options-header").exists()).toBe(false);
+      expect(
+        plain.get(".selector-content").attributes("style") ?? "",
+      ).not.toContain("min-height");
+      plain.unmount();
+      heightSpy.mockRestore();
+    });
+
+    it("Tab order runs header, then addon, then leaves", async () => {
+      const wrapper = mountSelector(
+        {},
+        {
+          "options-header": searchHeader,
+          "options-addon": () =>
+            h("button", { class: "addon", type: "button" }, "Add"),
+        },
+      );
+      await openList(wrapper);
+      const trigger = wrapper.get(".selector-trigger").element;
+      const search = wrapper.get("input.search").element;
+      const addon = wrapper.get("button.addon").element;
+
+      const fromTrigger = press(trigger, "Tab");
+      expect(fromTrigger.defaultPrevented).toBe(true);
+      expect(document.activeElement).toBe(search);
+
+      // header -> addon is the browser's own Tab move
+      const fromSearch = press(search, "Tab");
+      expect(fromSearch.defaultPrevented).toBe(false);
+      expect(toggleSpy).not.toHaveBeenCalledWith(false);
+
+      const fromAddon = press(addon, "Tab");
+      expect(fromAddon.defaultPrevented).toBe(false);
+      expect(toggleSpy).toHaveBeenCalledWith(false);
+      expect(focusTriggerSpy).toHaveBeenCalledTimes(1);
+      wrapper.unmount();
+    });
+
+    it("Shift+Tab from the first header control returns to the trigger", async () => {
+      const wrapper = mountSelector(
+        {},
+        {
+          "options-header": searchHeader,
+          "options-addon": () =>
+            h("button", { class: "addon", type: "button" }, "Add"),
+        },
+      );
+      await openList(wrapper);
+      const event = press(wrapper.get("input.search").element, "Tab", {
+        shiftKey: true,
+      });
+      expect(event.defaultPrevented).toBe(true);
+      expect(focusTriggerSpy).toHaveBeenCalledTimes(1);
       wrapper.unmount();
     });
   });

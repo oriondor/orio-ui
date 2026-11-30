@@ -483,9 +483,16 @@ const users = [
 | `trigger` | `{ toggle, control, isOpen, listboxId, triggerKeydown, selectHighlighted, getOptionKey, getOptionLabel, attrs }` | Власний елемент-тригер |
 | `trigger-content` | `{ toggle, getOptionKey, getOptionLabel, attrs }` | Власний вміст тригера |
 | `trigger-label` | `{ toggle, getOptionKey, getOptionLabel, attrs }` | Власний текст підпису тригера |
+| `options-header` | `{ toggle, listboxId, activeOptionId, highlightedIndex }` | Вміст, закріплений (sticky) над списком, напр. поле пошуку. `activeOptionId` — id підсвіченої опції (кожна опція має `${listboxId}-option-${index}`), для `aria-activedescendant`. Порядок Tab і клавіші як в `options-addon` (заголовок першим). Поки список відкритий, панель зберігає висоту з моменту відкриття, тож фільтрація її не зменшує |
 | `option` | `{ option, toggle, selected, getOptionKey, getOptionLabel }` | Власний рендер опції |
 | `no-options` | - | Власний порожній стан, коли опцій немає |
 | `options-addon` | - | Додатковий вміст унизу випадного списку. Tab з відкритого тригера переходить у нього; ArrowUp/ArrowDown та Enter у текстовому полі керують списком; Shift+Tab і Escape повертають до тригера |
+
+## Відкриті методи
+
+| Метод | Опис |
+|-------|------|
+| `open()` | Відкриває список і підсвічує вибрану (або першу) опцію |
 
 ## Атрибути
 

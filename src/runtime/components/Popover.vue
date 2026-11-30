@@ -90,7 +90,7 @@ function closeOnEscape(event: KeyboardEvent) {
 function focusTrigger() {
   getFocusable(triggerRef.value)[0]?.focus();
 }
-defineExpose({ focusTrigger });
+defineExpose({ focusTrigger, toggle: togglePopover });
 const VIEWPORT_MARGIN = 8;
 const triggerRect = ref<DOMRect | null>(null);
 const popoverRect = ref<DOMRect | null>(null);

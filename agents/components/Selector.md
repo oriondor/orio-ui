@@ -84,6 +84,19 @@ combine with `useFuzzySearch` and slot `#options-addon`. Generic over
   selected, getOptionKey, getOptionLabel }`.
 - `#no-options` — replaces the default `<orio-empty-state>` when
   `options.length === 0`.
+- `#options-header` — content rendered **before** the list inside
+  `.selector-content`, `position: sticky; top: 0` (e.g. a search input).
+  Receives `{ toggle, listboxId, activeOptionId, highlightedIndex }`.
+  `activeOptionId` is the highlighted option's id or `undefined` — put it on
+  a search `role="combobox"` input's `aria-activedescendant`. Its wrapper
+  (`.selector-options-header`) only renders when the slot is passed. Keys:
+  same as `#options-addon`; header + addon focusables are **one** Tab
+  sequence (header first): Tab from the trigger lands on the first header
+  control, Shift+Tab from it returns to the trigger, Tab past the last addon
+  control closes. With the slot present, `.selector-content` locks its
+  `min-height` to the height measured at open (and sets `scroll-padding-top`
+  to the header height so highlighted rows scroll clear of it); both reset on
+  close. Without the slot, nothing is locked.
 - `#options-addon` — extra content rendered **after** the list (e.g. a
   "create new" button, a search input). Keyboard: Tab from the open trigger
   (built-in or `triggerKeydown`) focuses its first focusable; ArrowUp/Down
@@ -93,11 +106,23 @@ combine with `useFuzzySearch` and slot `#options-addon`. Generic over
   continues after the trigger (no trap); Escape closes and refocuses the
   trigger (Popover). No focusable content means Tab behaves as before.
 
+## Option ids, highlight and `open()`
+
+- **Every option `<li>` has `id="${listboxId}-option-${index}"`** — unique
+  per Selector (`useId`), index-based, so ids follow the current `options`
+  array, not the option identity.
+- **Changing `options` while open re-seeds the highlight** (deep watch, one
+  level) to the selected option in the new list, else 0, else -1 when empty
+  (Enter is then a no-op). Changes while closed are ignored; the next open
+  seeds it anyway.
+- **`defineExpose({ open })`** — `selectorRef.open()` opens the popover (via
+  Popover's exposed `toggle`) and seeds the highlight. No-op before mount.
+
 ## Gotchas
 
-- **No built-in search.** For filterable selectors, render an
-  `<orio-input>` in `#options-addon` and pass a filtered array to
-  `:options`.
+- **No built-in search.** For filterable selectors, render a search input
+  in `#options-header` (sticky, height-locked) or `#options-addon` and pass
+  a filtered array to `:options`.
 - **Multi-select trigger shows "N selected" by default.** Override via
   `#trigger-label` for display-only chips; removable chips need a custom
   `#trigger` (see Quick reference). No slot
@@ -193,5 +218,5 @@ demo also holds the scoped `.demo-tags-*` styles.
 - `<orio-taggable-selector>` — pre-built multi-select with tag chips.
 - `<orio-list-item>` — the row primitive used inside the listbox.
 - `useListKeyboard` — keyboard nav composable.
-- `useFuzzySearch` — pair with `#options-addon` for a search filter.
+- `useFuzzySearch` — pair with `#options-header`/`#options-addon` for a search filter.
 - Public API reference: `docs/components/selector.md`.

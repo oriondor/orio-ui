@@ -1,5 +1,14 @@
 <script setup lang="ts" generic="T extends object">
-import { computed, ref, toRef, toRefs, useAttrs, useId } from "vue";
+import {
+  computed,
+  ref,
+  toRef,
+  toRefs,
+  useAttrs,
+  useId,
+  useSlots,
+  watch,
+} from "vue";
 import type { ControlProps } from "./ControlElement.vue";
 import { useControlTokens } from "../composables/useControlSize";
 import { useListKeyboard } from "../composables/useListKeyboard";
@@ -126,8 +135,14 @@ const listboxLabel = computed(
 
 const selectorAttrs = computed(() => ({ getOptionKey, getOptionLabel }));
 
-const popoverRef = ref<{ focusTrigger?: () => void } | null>(null);
+const popoverRef = ref<{
+  focusTrigger?: () => void;
+  toggle?: (force?: boolean | null) => void;
+} | null>(null);
 const addonRef = ref<HTMLElement | null>(null);
+const headerRef = ref<HTMLElement | null>(null);
+// mounted only while the popover is open
+const contentRef = ref<HTMLElement | null>(null);
 const popoverToggleRef = ref<(force?: boolean | null) => void>(() => {});
 
 const {
@@ -146,6 +161,59 @@ const {
   onClose: () => popoverToggleRef.value(false),
   initialIndex: () => props.options.findIndex(isOptionSelected),
 });
+
+function getOptionId(index: number): string {
+  return `${listboxId}-option-${index}`;
+}
+
+// the content only renders while open, so a highlight there is active
+const activeOptionId = computed(() =>
+  highlightedIndex.value >= 0 && highlightedIndex.value < props.options.length
+    ? getOptionId(highlightedIndex.value)
+    : undefined,
+);
+
+// a filtered list can drop the highlighted row; re-seed it while open
+watch(
+  () => props.options,
+  () => {
+    if (contentRef.value) resetHighlight();
+  },
+  { deep: 1 },
+);
+
+// header and addon controls form one Tab sequence, header first
+function getContentFocusables(): HTMLElement[] {
+  return [...getFocusable(headerRef.value), ...getFocusable(addonRef.value)];
+}
+
+// With a header (e.g. a search field) filtering shrinks the list; keep the
+// height it opened with so a popover flipped above the trigger does not jump.
+// The scroll padding keeps highlighted rows clear of the sticky header.
+const slots = useSlots();
+const contentLockStyle = ref<Record<string, string>>({});
+watch(
+  contentRef,
+  (content) => {
+    contentLockStyle.value = {};
+    if (!content || !slots["options-header"]) return;
+    contentLockStyle.value = {
+      minHeight: `${content.offsetHeight}px`,
+      scrollPaddingTop: `${headerRef.value?.offsetHeight ?? 0}px`,
+    };
+  },
+  { flush: "post" },
+);
+
+function open() {
+  const toggle = popoverRef.value?.toggle;
+  if (!toggle) return;
+  popoverToggleRef.value = toggle;
+  toggle(true);
+  resetHighlight();
+}
+
+defineExpose({ open });
 
 const EDITABLE_KEY_ALLOWLIST = ["ArrowDown", "ArrowUp", "Escape"];
 
@@ -172,7 +240,7 @@ function onTriggerKeydown(
     isOpen &&
     !isEventFromEditableElement(event)
   ) {
-    const first = getFocusable(addonRef.value)[0];
+    const first = getContentFocusables()[0];
     if (first) {
       event.preventDefault();
       first.focus();
@@ -195,7 +263,7 @@ function isTextEntry(target: EventTarget | null): boolean {
   );
 }
 
-// Keys inside #options-addon: Tab leaves back to the trigger without
+// Keys inside #options-header / #options-addon: Tab leaves back to the trigger without
 // trapping, arrows and Enter in a text field drive the list highlight.
 // Escape is left to the Popover, which closes and refocuses the trigger.
 function onContentKeydown(
@@ -205,7 +273,7 @@ function onContentKeydown(
   if (event.defaultPrevented) return;
   const target = event.target as HTMLElement;
   if (event.key === "Tab") {
-    const focusables = getFocusable(addonRef.value);
+    const focusables = getContentFocusables();
     if (event.shiftKey && target === focusables[0]) {
       event.preventDefault();
       popoverRef.value?.focusTrigger?.();
@@ -334,10 +402,24 @@ function createTriggerToggle(
 
       <template #content="{ toggle }">
         <div
+          ref="contentRef"
           class="selector-content"
-          :style="controlTokens"
+          :style="[controlTokens, contentLockStyle]"
           @keydown="onContentKeydown($event, toggle)"
         >
+          <div
+            v-if="$slots['options-header']"
+            ref="headerRef"
+            class="selector-options-header"
+          >
+            <slot
+              name="options-header"
+              :toggle
+              :listboxId
+              :activeOptionId
+              :highlightedIndex
+            />
+          </div>
           <ul
             v-if="options.length"
             :id="listboxId"
@@ -348,6 +430,7 @@ function createTriggerToggle(
           >
             <orio-list-item
               v-for="(option, index) in options"
+              :id="getOptionId(index)"
               :key="getOptionKey(option)"
               :selectable="multiple"
               :selected="isOptionSelected(option)"
@@ -436,6 +519,13 @@ function createTriggerToggle(
   border-radius: var(--control-radius);
   margin-top: 0.25rem;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+
+  .selector-options-header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--color-bg);
+  }
 
   ul {
     list-style: none;
