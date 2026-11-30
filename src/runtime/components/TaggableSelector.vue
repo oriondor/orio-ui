@@ -3,7 +3,7 @@ import { computed, toRefs } from "vue";
 import { useI18n } from "vue-i18n";
 import type { SelectableOption, SelectProps } from "./Selector.vue";
 import type { TagProps } from "./Tag.vue";
-import { useFuzzySearch } from "../composables/useFuzzySearch";
+import { useOptionSearch } from "../utils/option-search";
 
 export interface TaggableSelectorProps extends Omit<SelectProps, "multiple"> {
   tagVariant?: TagProps["variant"];
@@ -33,22 +33,11 @@ const { t } = useI18n();
 
 const labelKey = computed(() => optionName.value as Extract<keyof T, string>);
 
-const optionsAreStrings = computed(() => typeof options.value[0] === "string");
-
-const filteredStringOptions = useFuzzySearch(
-  computed(() => (optionsAreStrings.value ? (options.value as string[]) : [])),
-  search,
-);
 // note: fuse keys are fixed at setup time — optionName must not change at runtime
-const filteredObjectOptions = useFuzzySearch<T>(
-  computed(() => (optionsAreStrings.value ? [] : (options.value as T[]))),
+const filteredOptions = useOptionSearch(
+  options,
   search,
-  { keys: [props.optionName ?? "text"], threshold: 0.3 },
-);
-const filteredOptions = computed<SelectableOption[]>(() =>
-  optionsAreStrings.value
-    ? filteredStringOptions.value
-    : filteredObjectOptions.value,
+  props.optionName ?? "text",
 );
 
 const exactMatchExists = computed(() =>
