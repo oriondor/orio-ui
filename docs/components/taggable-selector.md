@@ -142,10 +142,11 @@ The dropdown reuses [Selector](/components/selector)'s roving-list navigation, s
 
 - <kbd>↓</kbd> / <kbd>↑</kbd> — move the highlighted option (opening the list seeds the highlight, so the first press has an anchor).
 - <kbd>Enter</kbd> — select the highlighted option; or, when nothing matches, create (see above).
+- <kbd>Home</kbd> / <kbd>End</kbd> — with the dropdown open and the search empty, highlight the first / last option. Otherwise move the caret to the start / end of the search (the page and list do not scroll).
 - <kbd>Esc</kbd> — close the dropdown.
 - <kbd>Tab</kbd> — with the dropdown open and the **Create "…"** button shown, move focus to it; <kbd>Shift</kbd>+<kbd>Tab</kbd> from there returns to the search input. Pressing it (<kbd>Enter</kbd> / <kbd>Space</kbd>) creates the option and returns focus to the search input. Otherwise Tab leaves as usual.
 
-Typing keys stay with the search input — only arrows and <kbd>Esc</kbd> drive the list while the input is focused.
+Typing keys stay with the search input — only arrows, <kbd>Home</kbd> / <kbd>End</kbd> (as above) and <kbd>Esc</kbd> drive the list while the input is focused. <kbd>Shift</kbd>+<kbd>Home</kbd> / <kbd>End</kbd> select text as usual.
 
 ## Props
 

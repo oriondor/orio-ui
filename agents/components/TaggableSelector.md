@@ -35,7 +35,10 @@ renders the selection as a row of `<orio-tag>` chips. Read
 - **Trigger is a `<div role="combobox">`, not a button**, so it can legally
   contain the chips + `<input>`. Keydown is forwarded to Selector via the
   `triggerKeydown` slot prop, so arrow/Escape navigation of the list is the
-  same as the plain Selector (Enter/Space/typing stay with the input). The
+  same as the plain Selector (Enter/Space/typing stay with the input).
+  Plain Home/End in the input: list open + empty search → highlight
+  first/last; otherwise caret only (default prevented — macOS Chrome would
+  scroll the page). Shift/modified Home/End stay native. The
   combobox sets `aria-controls` from the `listboxId` slot prop. Tab from the
   input (the trigger's last focusable) with the list open moves into the
   **Create "…"** button; Shift+Tab from it returns to the input (Popover's

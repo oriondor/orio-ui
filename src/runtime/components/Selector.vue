@@ -302,11 +302,14 @@ function onTriggerKeydown(
     }
     return;
   }
-  if (
-    isEventFromEditableElement(event) &&
-    !EDITABLE_KEY_ALLOWLIST.includes(event.key)
-  ) {
-    return;
+  if (isEventFromEditableElement(event)) {
+    // a text field in a custom trigger (TaggableSelector's search) gets the
+    // same Home/End rule as one in the dropdown
+    if (event.key === "Home" || event.key === "End") {
+      onTextFieldHomeEnd(event, event.target as HTMLElement, toggle, isOpen);
+      return;
+    }
+    if (!EDITABLE_KEY_ALLOWLIST.includes(event.key)) return;
   }
   onKeydown(event, isOpen);
 }
@@ -318,20 +321,22 @@ function isTextEntry(target: EventTarget | null): target is HTMLInputElement {
   );
 }
 
-// Plain Home/End in a text field: an empty field moves the list highlight to
-// the first/last option; with text they move the caret only. macOS never moves
-// the caret on Home/End, it scrolls the nearest scroller (the list), so the
-// default is stopped and the caret set here on every platform. Shift (extend
-// the selection) and other modifiers keep the native behaviour.
+// Plain Home/End in a text field: with the list open, an empty field moves the
+// highlight to the first/last option; otherwise they move the caret only.
+// macOS never moves the caret on Home/End, it scrolls the nearest scroller
+// (the list, or the page for a field in the trigger), so the default is
+// stopped and the caret set here on every platform. Shift (extend the
+// selection) and other modifiers keep the native behaviour.
 function onTextFieldHomeEnd(
   event: KeyboardEvent,
   target: HTMLElement,
   toggle: (force?: boolean | null) => void,
+  isOpen = true,
 ) {
   if (event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) return;
   // selectionStart is null for inputs without a caret (number, date, …)
   if (!isTextEntry(target) || target.selectionStart === null) return;
-  if (!target.value) {
+  if (!target.value && isOpen) {
     popoverToggleRef.value = toggle;
     onKeydown(event, true);
     return;

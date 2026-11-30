@@ -292,7 +292,7 @@ describe("TaggableSelector", () => {
     });
 
     const searchInputElement = wrapper.find(".taggable-search").element;
-    ["Home", "End", " ", "ArrowLeft", "ArrowRight"].forEach((key) => {
+    [" ", "ArrowLeft", "ArrowRight"].forEach((key) => {
       const event = new KeyboardEvent("keydown", {
         key,
         bubbles: true,
@@ -430,6 +430,101 @@ describe("TaggableSelector", () => {
       expect(
         wrapper.get(".taggable-search").attributes("disabled"),
       ).toBeDefined();
+    });
+  });
+
+  describe("Home/End in the search input", () => {
+    function press(target: Element, key: string, init: KeyboardEventInit = {}) {
+      const event = new KeyboardEvent("keydown", {
+        key,
+        bubbles: true,
+        cancelable: true,
+        ...init,
+      });
+      target.dispatchEvent(event);
+      return event;
+    }
+
+    const highlighted = (wrapper: ReturnType<typeof mount>) =>
+      wrapper.find("li.highlighted").text();
+
+    function mountOpen(search = "") {
+      return mount(TaggableSelector, {
+        props: { options: objectOptions, optionName: "name", search },
+        global: globalOptions,
+        attachTo: document.body,
+      });
+    }
+
+    it("list open, empty search: highlight the first/last option", async () => {
+      const wrapper = mountOpen();
+      const input = wrapper.get(".taggable-search").element;
+      expect(press(input, "End").defaultPrevented).toBe(true);
+      await flushPromises();
+      expect(highlighted(wrapper)).toBe("Nuxt");
+      expect(press(input, "Home").defaultPrevented).toBe(true);
+      await flushPromises();
+      expect(highlighted(wrapper)).toBe("Vue");
+      wrapper.unmount();
+    });
+
+    it("list open, with text: move only the caret (no page or list scroll)", async () => {
+      const wrapper = mountOpen("u");
+      const input = wrapper.get(".taggable-search").element as HTMLInputElement;
+      input.setSelectionRange(1, 1);
+      await flushPromises();
+      const before = wrapper.find("li.highlighted").exists()
+        ? highlighted(wrapper)
+        : null;
+      const home = press(input, "Home");
+      expect(home.defaultPrevented).toBe(true);
+      expect([input.selectionStart, input.selectionEnd]).toEqual([0, 0]);
+      const end = press(input, "End");
+      expect(end.defaultPrevented).toBe(true);
+      expect([input.selectionStart, input.selectionEnd]).toEqual([1, 1]);
+      await flushPromises();
+      expect(
+        wrapper.find("li.highlighted").exists() ? highlighted(wrapper) : null,
+      ).toBe(before);
+      wrapper.unmount();
+    });
+
+    it("list closed: caret only, the list stays closed", async () => {
+      for (const search of ["", "re"]) {
+        const wrapper = mount(TaggableSelector, {
+          props: { options: objectOptions, optionName: "name", search },
+          global: {
+            ...globalOptions,
+            stubs: { ...globalOptions.stubs, "orio-popover": Popover },
+          },
+          attachTo: document.body,
+        });
+        const input = wrapper.get(".taggable-search")
+          .element as HTMLInputElement;
+        input.setSelectionRange(1, 1);
+        expect(press(input, "Home").defaultPrevented).toBe(true);
+        expect([input.selectionStart, input.selectionEnd]).toEqual([0, 0]);
+        expect(press(input, "End").defaultPrevented).toBe(true);
+        expect(input.selectionStart).toBe(search.length);
+        await flushPromises();
+        expect(document.querySelector(".selector-content")).toBeNull();
+        wrapper.unmount();
+      }
+    });
+
+    it("leaves Shift and other modified Home/End to the browser", () => {
+      const wrapper = mountOpen("u");
+      const input = wrapper.get(".taggable-search").element;
+      for (const init of [
+        { shiftKey: true },
+        { metaKey: true },
+        { ctrlKey: true },
+        { altKey: true },
+      ]) {
+        expect(press(input, "Home", init).defaultPrevented).toBe(false);
+        expect(press(input, "End", init).defaultPrevented).toBe(false);
+      }
+      wrapper.unmount();
     });
   });
 

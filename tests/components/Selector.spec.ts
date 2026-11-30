@@ -266,7 +266,8 @@ describe("Selector", () => {
     });
 
     const inputElement = wrapper.find(".inner-input").element;
-    ["Home", "End", " ", "ArrowLeft", "ArrowRight", "Enter"].forEach((key) => {
+    // Home/End follow the text-field rule (TaggableSelector.spec)
+    [" ", "ArrowLeft", "ArrowRight", "Enter"].forEach((key) => {
       const event = new KeyboardEvent("keydown", {
         key,
         bubbles: true,

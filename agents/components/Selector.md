@@ -77,7 +77,10 @@ combine with `useFuzzySearch` and slot `#options-addon`. Generic over
   list navigation (arrows/Home/End/Enter/Escape); it skips typing keys when
   the event comes from an inner `<input>`/editable (only
   ArrowUp/ArrowDown/Escape pass through, plus Tab from the trigger's last
-  focusable into the open addon). **`toggle` seeds the highlight
+  focusable into the open addon; plain Home/End in an inner text `<input>`
+  follow the addon text-field rule below — open + empty → highlight
+  first/last, otherwise caret only via `setSelectionRange`, so macOS never
+  scrolls the page). **`toggle` seeds the highlight
   itself** — opening the list (`toggle(true)`, or `toggle()` from a closed
   state) resets the roving highlight to the selected/first item, so a custom
   trigger just opens and never manages the highlight. `selectHighlighted()`
