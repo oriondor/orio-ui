@@ -108,8 +108,12 @@ combine with `useFuzzySearch` and slot `#options-addon`. Generic over
 - `#options-addon` — extra content rendered **after** the list (e.g. a
   "create new" button, a search input). Keyboard: Tab from the open trigger
   (built-in or `triggerKeydown`) focuses its first focusable; ArrowUp/Down
-  in it move the list highlight and Enter in a text `<input>` selects it
-  (Space/letters/Home/End stay with the field); Shift+Tab from its first
+  in it move the list highlight and Enter in a text `<input>` selects it;
+  plain Home/End in a text `<input>` move the highlight to first/last while
+  the field is empty, otherwise they are `preventDefault`ed and move the
+  caret via `setSelectionRange` (macOS Chrome maps Home/End to "scroll the
+  nearest scroller", i.e. the list, and never moves the caret); Shift or
+  other modified Home/End, Space and letters stay native; Shift+Tab from its first
   control returns to the trigger; Tab past its last control closes and
   continues after the trigger (no trap); Escape closes and refocuses the
   trigger (Popover). No focusable content means Tab behaves as before.

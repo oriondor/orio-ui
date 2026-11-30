@@ -276,11 +276,34 @@ function onTriggerKeydown(
   onKeydown(event, isOpen);
 }
 
-function isTextEntry(target: EventTarget | null): boolean {
+function isTextEntry(target: EventTarget | null): target is HTMLInputElement {
   return (
     target instanceof HTMLInputElement &&
     !["checkbox", "radio", "button", "submit", "reset"].includes(target.type)
   );
+}
+
+// Plain Home/End in a text field: an empty field moves the list highlight to
+// the first/last option; with text they move the caret only. macOS never moves
+// the caret on Home/End, it scrolls the nearest scroller (the list), so the
+// default is stopped and the caret set here on every platform. Shift (extend
+// the selection) and other modifiers keep the native behaviour.
+function onTextFieldHomeEnd(
+  event: KeyboardEvent,
+  target: HTMLElement,
+  toggle: (force?: boolean | null) => void,
+) {
+  if (event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) return;
+  // selectionStart is null for inputs without a caret (number, date, …)
+  if (!isTextEntry(target) || target.selectionStart === null) return;
+  if (!target.value) {
+    popoverToggleRef.value = toggle;
+    onKeydown(event, true);
+    return;
+  }
+  event.preventDefault();
+  const caret = event.key === "Home" ? 0 : target.value.length;
+  target.setSelectionRange(caret, caret);
 }
 
 // Keys inside #options-header / #options-addon: Tab leaves back to the trigger without
@@ -305,7 +328,9 @@ function onContentKeydown(
     return;
   }
   if (target.matches("select, textarea")) return;
-  if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+  if (event.key === "Home" || event.key === "End") {
+    onTextFieldHomeEnd(event, target, toggle);
+  } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
     popoverToggleRef.value = toggle;
     onKeydown(event, true);
   } else if (event.key === "Enter" && isTextEntry(target)) {

@@ -129,14 +129,49 @@ describe("SearchableSelector", () => {
     expect(wrapper!.props("modelValue")).toEqual(["Cherry"]);
   });
 
-  it("R5: Space and Home stay with the field", async () => {
+  it("R5: Space stays with the field", async () => {
     mountSearchable();
     await openByClick();
     const input = searchInput()!;
     expect(press(input, " ").defaultPrevented).toBe(false);
-    expect(press(input, "Home").defaultPrevented).toBe(false);
     expect(searchInput()).not.toBeNull();
     expect(wrapper!.props("modelValue")).toBeNull();
+  });
+
+  const highlightedText = () =>
+    document.querySelector('[role="option"].highlighted')?.textContent?.trim();
+
+  it("T5: Home/End on an empty search move the highlight to first/last", async () => {
+    mountSearchable({ modelValue: "Banana" });
+    await openByClick();
+    const input = searchInput()!;
+    expect(press(input, "End").defaultPrevented).toBe(true);
+    await settle();
+    expect(highlightedText()).toBe("Cherry");
+    expect(press(input, "Home").defaultPrevented).toBe(true);
+    await settle();
+    expect(highlightedText()).toBe("Apple");
+    expect(wrapper!.props("modelValue")).toBe("Banana");
+  });
+
+  it("T5: Home/End with a search move only the caret", async () => {
+    mountSearchable({ options: ["Apple", "Pineapple", "Grape"] });
+    await openByClick();
+    await type("ap");
+    const input = searchInput()!;
+    press(input, "ArrowDown");
+    await settle();
+    const highlighted = highlightedText();
+    expect(press(input, "Home").defaultPrevented).toBe(true);
+    expect(input.selectionStart).toBe(0);
+    expect(press(input, "End").defaultPrevented).toBe(true);
+    expect(input.selectionStart).toBe(2);
+    expect(press(input, "Home", { shiftKey: true }).defaultPrevented).toBe(
+      false,
+    );
+    await settle();
+    expect(highlightedText()).toBe(highlighted);
+    expect(input.value).toBe("ap");
   });
 
   it("R6: Escape with text clears the search and keeps the list open", async () => {

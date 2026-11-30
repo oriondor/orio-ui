@@ -148,10 +148,11 @@ Opening the list focuses the search field, which pops the on-screen keyboard on 
 | Any printable character | Trigger | Open the list (if closed), focus the search and start it with that character. |
 | <kbd>↓</kbd> / <kbd>↑</kbd> | Search | Move the highlighted option. |
 | <kbd>Enter</kbd> | Search | Select the highlighted option. |
+| <kbd>Home</kbd> / <kbd>End</kbd> | Search | Empty search: highlight the first / last option. With text: move the caret to the start / end (the list does not scroll). |
 | <kbd>Esc</kbd> | Search | Clear the search if it has text; otherwise close and return focus to the trigger. |
 | <kbd>Tab</kbd> / <kbd>Shift</kbd>+<kbd>Tab</kbd> | Search | Leave the list (see [Selector](/components/selector) for the Tab order with `#options-addon`). |
 
-<kbd>Space</kbd>, <kbd>Home</kbd>, <kbd>End</kbd> and letters stay with the search field. The field is a `role="combobox"` with `aria-activedescendant` pointing at the highlighted option.
+<kbd>Space</kbd>, letters and <kbd>Shift</kbd>+<kbd>Home</kbd> / <kbd>End</kbd> stay with the search field. The field is a `role="combobox"` with `aria-activedescendant` pointing at the highlighted option.
 
 ## Props
 

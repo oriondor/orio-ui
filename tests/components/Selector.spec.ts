@@ -546,9 +546,11 @@ describe("Selector", () => {
 
     it("letters and Space typed in the addon do not select or navigate", async () => {
       const wrapper = mountOpen(searchAddon);
-      const input = wrapper.get("input.first").element;
+      const input = wrapper.get("input.first").element as HTMLInputElement;
       press(input, "ArrowDown");
       await nextTick();
+      // with text, Home/End belong to the caret (an empty field moves the highlight)
+      input.value = "a";
       for (const key of ["a", " ", "Home", "End"]) press(input, key);
       await nextTick();
       expect(wrapper.emitted("update:modelValue")).toBeUndefined();
@@ -925,6 +927,92 @@ describe("Selector", () => {
       expect(event.defaultPrevented).toBe(true);
       expect(focusTriggerSpy).toHaveBeenCalledTimes(1);
       wrapper.unmount();
+    });
+
+    describe("Home/End in a header text field", () => {
+      it("with an empty field move the highlight to the first/last option", async () => {
+        const wrapper = mountSelector({ modelValue: "Beta" });
+        await openList(wrapper);
+        const input = wrapper.get("input.search").element;
+        const scrollSpy = vi.mocked(Element.prototype.scrollIntoView);
+        scrollSpy.mockClear();
+
+        const end = press(input, "End");
+        await nextTick();
+        expect(end.defaultPrevented).toBe(true);
+        expect(headerProps!.highlightedIndex).toBe(2);
+        expect(scrollSpy).toHaveBeenLastCalledWith({ block: "nearest" });
+
+        const home = press(input, "Home");
+        await nextTick();
+        expect(home.defaultPrevented).toBe(true);
+        expect(headerProps!.highlightedIndex).toBe(0);
+        wrapper.unmount();
+      });
+
+      it("with an empty field and no options do nothing", async () => {
+        const wrapper = mountSelector({ options: [] });
+        await openList(wrapper);
+        const input = wrapper.get("input.search").element;
+        expect(() => {
+          press(input, "Home");
+          press(input, "End");
+        }).not.toThrow();
+        expect(headerProps!.highlightedIndex).toBe(-1);
+        expect(wrapper.emitted("update:modelValue")).toBeUndefined();
+        wrapper.unmount();
+      });
+
+      it("with text move only the caret, never the highlight or the list", async () => {
+        const wrapper = mountSelector({ modelValue: "Beta" });
+        await openList(wrapper);
+        const input = wrapper.get("input.search").element as HTMLInputElement;
+        input.value = "Alph";
+        input.setSelectionRange(2, 2);
+        const scrollSpy = vi.mocked(Element.prototype.scrollIntoView);
+        scrollSpy.mockClear();
+
+        // macOS maps Home/End to "scroll the nearest scroller", which is
+        // the list: the default must be stopped and the caret moved by hand
+        const end = press(input, "End");
+        expect(end.defaultPrevented).toBe(true);
+        expect([input.selectionStart, input.selectionEnd]).toEqual([4, 4]);
+
+        const home = press(input, "Home");
+        expect(home.defaultPrevented).toBe(true);
+        expect([input.selectionStart, input.selectionEnd]).toEqual([0, 0]);
+
+        // caret already at the start: still no list scroll
+        const again = press(input, "Home");
+        expect(again.defaultPrevented).toBe(true);
+        expect([input.selectionStart, input.selectionEnd]).toEqual([0, 0]);
+
+        await nextTick();
+        expect(headerProps!.highlightedIndex).toBe(1);
+        expect(scrollSpy).not.toHaveBeenCalled();
+        wrapper.unmount();
+      });
+
+      it("leaves Shift and other modified Home/End to the browser", async () => {
+        const wrapper = mountSelector({ modelValue: "Beta" });
+        await openList(wrapper);
+        const input = wrapper.get("input.search").element as HTMLInputElement;
+        for (const value of ["", "Alph"]) {
+          input.value = value;
+          for (const init of [
+            { shiftKey: true },
+            { metaKey: true },
+            { ctrlKey: true },
+            { altKey: true },
+          ]) {
+            expect(press(input, "Home", init).defaultPrevented).toBe(false);
+            expect(press(input, "End", init).defaultPrevented).toBe(false);
+          }
+        }
+        await nextTick();
+        expect(headerProps!.highlightedIndex).toBe(1);
+        wrapper.unmount();
+      });
     });
   });
 

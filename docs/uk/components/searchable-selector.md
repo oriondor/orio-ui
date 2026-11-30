@@ -148,10 +148,11 @@ SearchableSelector обгортає [Selector](/uk/components/selector) і ре�
 | Будь-який друкований символ | Тригер | Відкрити список (якщо закритий), сфокусувати пошук і почати його з цього символу. |
 | <kbd>↓</kbd> / <kbd>↑</kbd> | Пошук | Перемістити підсвічування. |
 | <kbd>Enter</kbd> | Пошук | Вибрати підсвічену опцію. |
+| <kbd>Home</kbd> / <kbd>End</kbd> | Пошук | Порожній пошук: підсвітити першу / останню опцію. З текстом: перемістити курсор на початок / кінець (список не прокручується). |
 | <kbd>Esc</kbd> | Пошук | Очистити пошук, якщо в ньому є текст; інакше закрити й повернути фокус на тригер. |
 | <kbd>Tab</kbd> / <kbd>Shift</kbd>+<kbd>Tab</kbd> | Пошук | Вийти зі списку (порядок Tab з `#options-addon` див. у [Selector](/uk/components/selector)). |
 
-<kbd>Space</kbd>, <kbd>Home</kbd>, <kbd>End</kbd> і літери залишаються за полем пошуку. Поле має `role="combobox"` з `aria-activedescendant`, що вказує на підсвічену опцію.
+<kbd>Space</kbd>, літери та <kbd>Shift</kbd>+<kbd>Home</kbd> / <kbd>End</kbd> залишаються за полем пошуку. Поле має `role="combobox"` з `aria-activedescendant`, що вказує на підсвічену опцію.
 
 ## Пропси
 

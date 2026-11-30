@@ -39,6 +39,9 @@ keyboard are Selector's.
   focusable element (`v-bind="attrs"`), or type-ahead does nothing.
 - **Escape in the search:** non-empty → clears it, list stays open; empty →
   closes and refocuses the trigger.
+- **Home/End in the search:** empty → highlight first/last option; with
+  text → caret to start/end only, the list does not scroll (Selector
+  handles it; Shift+Home/End select natively).
 - **`#options-header` is owned by the component** (it holds the search
   field) and is never forwarded. Every other Selector slot is forwarded
   (`#trigger`, `#trigger-content`, `#trigger-label`, `#option`,
