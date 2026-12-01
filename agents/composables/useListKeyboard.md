@@ -59,12 +59,7 @@ item into view, and emits open/close/select callbacks. Used internally by
   focusable element, not on inputs.
 - **`reset()` centers on `nextTick`** — the list element must be in the
   DOM by then, or nothing scrolls.
-- **Sticky header above the list: use row `scroll-margin-top`, not
-  container `scroll-padding-top`.** Both keep rows clear of the header for
-  `nearest` and centering, but scroll-padding also applies when Chrome
-  reveals the caret of an input inside the header, so each keystroke
-  scrolls the list and undoes the centering. `<orio-selector>` sets the
-  margin via `--selector-header-height`.
+- **Keep fixed content outside the scroller.** A header inside the list's scroll container (sticky) needs scroll offsets for `nearest`/centering, and Chrome scrolls the container when revealing a header input's caret. `<orio-selector>` makes the `ul` itself the scroller instead, so no offsets are needed.
 - **No type-ahead** ("press 'a' to jump to next item starting with a").
   Implement upstream if needed.
 

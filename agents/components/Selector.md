@@ -101,7 +101,7 @@ combine with `useFuzzySearch` and slot `#options-addon`. Generic over
 - `#no-options` — replaces the default `<orio-empty-state>` when
   `options.length === 0`.
 - `#options-header` — content rendered **before** the list inside
-  `.selector-content`, `position: sticky; top: 0` (e.g. a search input).
+  `.selector-content`, pinned outside the list's scroll area (e.g. a search input). The `ul` is the scroller; header and addon never scroll.
   Receives `{ toggle, listboxId, activeOptionId, highlightedIndex }`.
   `activeOptionId` is the highlighted option's id or `undefined` — put it on
   a search `role="combobox"` input's `aria-activedescendant`. Its wrapper
@@ -110,11 +110,7 @@ combine with `useFuzzySearch` and slot `#options-addon`. Generic over
   sequence (header first): Tab from the trigger lands on the first header
   control, Shift+Tab from it returns to the trigger, Tab past the last addon
   control closes. With the slot present, `.selector-content` locks its
-  `min-height` to the height measured at open (and sets
-  `--selector-header-height`, used as the rows' `scroll-margin-top`, so
-  highlighted rows scroll clear of it — not `scroll-padding-top`, which made
-  Chrome scroll the list on every keystroke in a header input); both reset
-  on close. Without the slot, nothing is locked.
+  `min-height` to the height measured at open; it resets on close. Without the slot, nothing is locked.
 - `#options-addon` — extra content rendered **after** the list (e.g. a
   "create new" button, a search input). Keyboard: Tab from the open trigger
   (built-in or `triggerKeydown`) focuses its first focusable — from a custom
@@ -152,7 +148,7 @@ combine with `useFuzzySearch` and slot `#options-addon`. Generic over
 ## Gotchas
 
 - **No built-in search.** For filterable selectors, render a search input
-  in `#options-header` (sticky, height-locked) or `#options-addon` and pass
+  in `#options-header` (pinned, height-locked) or `#options-addon` and pass
   a filtered array to `:options`.
 - **Multi-select trigger shows "N selected" by default.** Override via
   `#trigger-label` for display-only chips; removable chips need a custom

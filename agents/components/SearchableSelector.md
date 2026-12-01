@@ -2,7 +2,7 @@
 kind: component
 category: Form inputs
 purpose: searchable select, filterable dropdown, select with search, combobox search in list, single or multi-select
-short: Selector with a sticky fuzzy-search field inside the dropdown; trigger keeps showing the selection, type-ahead opens the search
+short: Selector with a pinned fuzzy-search field inside the dropdown; trigger keeps showing the selection, type-ahead opens the search
 invariants: true
 ---
 

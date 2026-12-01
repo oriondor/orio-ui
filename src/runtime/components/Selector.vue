@@ -196,10 +196,7 @@ function getContentFocusables(): HTMLElement[] {
 
 // With a header (e.g. a search field) filtering shrinks the list; keep the
 // height it opened with so a popover flipped above the trigger does not jump.
-// Rows get a scroll-margin of the header height so scrolling (nearest and
-// centered) keeps them clear of the sticky header. Not scroll-padding on the
-// container: that also applies when the browser reveals the caret of a
-// header input, so every keystroke would scroll the list (Chrome).
+// The list itself is the scroller, so header and addon stay outside it.
 const slots = useSlots();
 const contentLockStyle = ref<Record<string, string>>({});
 watch(
@@ -207,10 +204,7 @@ watch(
   (content) => {
     contentLockStyle.value = {};
     if (!content || !slots["options-header"]) return;
-    contentLockStyle.value = {
-      minHeight: `${content.offsetHeight}px`,
-      "--selector-header-height": `${headerRef.value?.offsetHeight ?? 0}px`,
-    };
+    contentLockStyle.value = { minHeight: `${content.offsetHeight}px` };
   },
   { flush: "post" },
 );
@@ -621,6 +615,9 @@ function createTriggerToggle(
   min-width: 15rem;
   max-height: 20rem;
   overflow: auto;
+  // the list scrolls on its own; header and addon stay pinned around it
+  display: flex;
+  flex-direction: column;
 
   background: var(--color-bg);
   border: 1px solid var(--color-border);
@@ -628,21 +625,20 @@ function createTriggerToggle(
   margin-top: 0.25rem;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
 
-  .selector-options-header {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    background: var(--color-bg);
+  > * {
+    flex: none;
   }
 
-  ul {
+  > ul {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
     list-style: none;
     padding: 0;
     margin: 0;
 
     :deep(.list-item) {
       padding: var(--control-py) var(--control-px);
-      scroll-margin-top: var(--selector-header-height, 0px);
       cursor: pointer;
 
       &.highlighted:not(.selected) {

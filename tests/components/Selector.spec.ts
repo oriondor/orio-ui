@@ -948,7 +948,6 @@ describe("Selector", () => {
       await openList(withHeader);
       const style = withHeader.get(".selector-content").attributes("style");
       expect(style).toContain("min-height: 120px");
-      expect(style).toContain("--selector-header-height: 120px");
       withHeader.get(".selector-trigger").trigger("click");
       await nextTick();
       await openList(withHeader);
