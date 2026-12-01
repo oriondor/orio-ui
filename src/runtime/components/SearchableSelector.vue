@@ -102,22 +102,24 @@ async function onTriggerKeydown(event: KeyboardEvent) {
     </template>
 
     <template #options-header="{ listboxId, activeOptionId }">
-      <input
-        ref="searchInputRef"
-        v-model="search"
-        class="searchable-search"
-        type="text"
-        role="combobox"
-        autocomplete="off"
-        spellcheck="false"
-        aria-expanded="true"
-        aria-autocomplete="list"
-        :aria-controls="filteredOptions.length ? listboxId : undefined"
-        :aria-activedescendant="activeOptionId"
-        :aria-label="t('searchableSelector.searchPlaceholder')"
-        :placeholder="t('searchableSelector.searchPlaceholder')"
-        @keydown.esc="onSearchEscape"
-      />
+      <div class="searchable-search-wrapper">
+        <input
+          ref="searchInputRef"
+          v-model="search"
+          class="searchable-search"
+          type="text"
+          role="combobox"
+          autocomplete="off"
+          spellcheck="false"
+          aria-expanded="true"
+          aria-autocomplete="list"
+          :aria-controls="filteredOptions.length ? listboxId : undefined"
+          :aria-activedescendant="activeOptionId"
+          :aria-label="t('searchableSelector.searchPlaceholder')"
+          :placeholder="t('searchableSelector.searchPlaceholder')"
+          @keydown.esc="onSearchEscape"
+        />
+      </div>
     </template>
 
     <template #no-options>
@@ -134,13 +136,18 @@ async function onTriggerKeydown(event: KeyboardEvent) {
 </template>
 
 <style lang="scss" scoped>
+.searchable-search-wrapper {
+  padding: var(--control-py) var(--control-px);
+  border-bottom: 1px solid var(--color-border);
+}
+
 .searchable-search {
   display: block;
   width: 100%;
   box-sizing: border-box;
   padding: var(--control-py) var(--control-px);
-  border: 0;
-  border-bottom: 1px solid var(--color-border);
+  border: 1px solid var(--color-border);
+  border-radius: var(--control-radius);
   background: var(--color-bg);
   color: var(--color-text);
   font: inherit;
@@ -150,8 +157,9 @@ async function onTriggerKeydown(event: KeyboardEvent) {
   }
 
   &:focus-visible {
-    outline: 2px solid var(--color-accent);
-    outline-offset: -2px;
+    outline: none;
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 2px var(--color-surface);
   }
 }
 </style>
