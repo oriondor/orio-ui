@@ -70,6 +70,9 @@ async function openByClick() {
   await settle();
 }
 
+const highlightedText = () =>
+  document.querySelector('[role="option"].highlighted')?.textContent?.trim();
+
 async function type(text: string) {
   const input = searchInput()!;
   input.value = text;
@@ -87,11 +90,141 @@ describe("SearchableSelector", () => {
     wrapper = undefined;
   });
 
-  it("R3: opening the list focuses the search input", async () => {
-    mountSearchable();
+  it("E2: click open with autofocus focuses the search input", async () => {
+    mountSearchable({ autofocus: true });
     expect(searchInput()).toBeNull();
     await openByClick();
     expect(document.activeElement).toBe(searchInput());
+    expect(trigger().hasAttribute("autofocus")).toBe(false);
+  });
+
+  it("E1: click open without autofocus keeps focus on the trigger; arrows and Enter pick", async () => {
+    mountSearchable();
+    trigger().focus();
+    await openByClick();
+    expect(searchInput()).not.toBeNull();
+    expect(document.activeElement).toBe(trigger());
+    press(trigger(), "ArrowDown");
+    await settle();
+    expect(highlightedText()).toBe("Banana");
+    press(trigger(), "Enter");
+    await settle();
+    expect(wrapper!.props("modelValue")).toBe("Banana");
+    expect(searchInput()).toBeNull();
+    expect(document.activeElement).toBe(trigger());
+  });
+
+  it("E1: click open without autofocus, tapping the search focuses it", async () => {
+    mountSearchable();
+    await openByClick();
+    searchInput()!.focus();
+    await type("ban");
+    expect(document.activeElement).toBe(searchInput());
+    expect(optionTexts()).toEqual(["Banana"]);
+  });
+
+  it.each(["Enter", " ", "ArrowDown", "ArrowUp"])(
+    "E3: %s on the trigger focuses the search without autofocus",
+    async (key) => {
+      mountSearchable();
+      trigger().focus();
+      press(trigger(), key);
+      await settle();
+      expect(document.activeElement).toBe(searchInput());
+    },
+  );
+
+  it("E3: a keyboard open does not leak into the next click open", async () => {
+    mountSearchable();
+    trigger().focus();
+    press(trigger(), "Enter");
+    await settle();
+    press(searchInput()!, "Escape");
+    await settle();
+    await openByClick();
+    expect(document.activeElement).toBe(trigger());
+  });
+
+  it("E3: Enter in a text field of a custom trigger does not arm focus", async () => {
+    mountSearchable(
+      {},
+      {
+        trigger: ({ attrs, toggle }: { attrs: object; toggle: () => void }) =>
+          h("div", [
+            h("input", { ...attrs, class: "custom-trigger-input" }),
+            h("button", { class: "custom-open", onClick: () => toggle() }),
+          ]),
+      },
+    );
+    const input = document.querySelector(".custom-trigger-input")!;
+    press(input, "Enter");
+    await settle();
+    expect(searchInput()).toBeNull();
+    document.querySelector<HTMLButtonElement>(".custom-open")!.click();
+    await settle();
+    expect(searchInput()).not.toBeNull();
+    expect(document.activeElement).not.toBe(searchInput());
+  });
+
+  it("E3: Enter on a custom trigger whose root is an input opens with focus", async () => {
+    // Selector treats a trigger root that is itself an input like a button
+    mountSearchable(
+      {},
+      {
+        trigger: ({
+          attrs,
+          triggerKeydown,
+        }: {
+          attrs: { onKeydown?: (event: KeyboardEvent) => void };
+          triggerKeydown: (event: KeyboardEvent) => void;
+        }) =>
+          h("input", {
+            ...attrs,
+            class: "root-input-trigger",
+            onKeydown: [attrs.onKeydown, triggerKeydown],
+          }),
+      },
+    );
+    press(document.querySelector(".root-input-trigger")!, "Enter");
+    await settle();
+    expect(searchInput()).not.toBeNull();
+    expect(document.activeElement).toBe(searchInput());
+  });
+
+  it("E3: a key that doesn't open the list leaves no focus for a later click", async () => {
+    // custom trigger that opens on click only; Enter reaches the attrs listener
+    mountSearchable(
+      {},
+      {
+        trigger: ({ attrs, toggle }: { attrs: object; toggle: () => void }) =>
+          h("button", {
+            ...attrs,
+            class: "click-only",
+            onClick: () => toggle(),
+          }),
+      },
+    );
+    const button = document.querySelector<HTMLButtonElement>(".click-only")!;
+    press(button, "Enter");
+    await settle();
+    expect(searchInput()).toBeNull();
+    button.click();
+    await settle();
+    expect(searchInput()).not.toBeNull();
+    expect(document.activeElement).not.toBe(searchInput());
+  });
+
+  it("E4: Escape on the trigger closes, clears the search, keeps focus", async () => {
+    mountSearchable();
+    trigger().focus();
+    await openByClick();
+    await type("ban");
+    trigger().focus();
+    press(trigger(), "Escape");
+    await settle();
+    expect(searchInput()).toBeNull();
+    expect(wrapper!.emitted("update:search")!.at(-1)).toEqual([""]);
+    expect(document.activeElement).toBe(trigger());
   });
 
   it("R3: ArrowDown on the trigger opens and focuses the search input", async () => {
@@ -137,9 +270,6 @@ describe("SearchableSelector", () => {
     expect(searchInput()).not.toBeNull();
     expect(wrapper!.props("modelValue")).toBeNull();
   });
-
-  const highlightedText = () =>
-    document.querySelector('[role="option"].highlighted')?.textContent?.trim();
 
   it("T5: Home/End on an empty search move the highlight to first/last", async () => {
     mountSearchable({ modelValue: "Banana" });
@@ -218,7 +348,7 @@ describe("SearchableSelector", () => {
   });
 
   it("E10: single-select mouse click closes and focuses the trigger", async () => {
-    mountSearchable();
+    mountSearchable({ autofocus: true });
     await openByClick();
     await type("che");
     (document.querySelector('[role="option"]') as HTMLElement).click();
@@ -229,7 +359,7 @@ describe("SearchableSelector", () => {
   });
 
   it("E11: multi-select pick keeps the list, search and focus", async () => {
-    mountSearchable({ multiple: true, modelValue: [] });
+    mountSearchable({ autofocus: true, multiple: true, modelValue: [] });
     await openByClick();
     await type("ban");
     press(searchInput()!, "Enter");
@@ -240,7 +370,7 @@ describe("SearchableSelector", () => {
   });
 
   it("E11: multi-select mouse click on an option keeps the search focused", async () => {
-    mountSearchable({ multiple: true, modelValue: [] });
+    mountSearchable({ autofocus: true, multiple: true, modelValue: [] });
     await openByClick();
     await type("ban");
     const option = document.querySelector('[role="option"]')!;

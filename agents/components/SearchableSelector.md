@@ -17,7 +17,8 @@ keyboard are Selector's.
 ## Invariants
 
 - **Same props and `v-model` as Selector** (single and `multiple`), plus
-  `v-model:search` (string, default `""`). The list shows the filtered
+  `v-model:search` (string, default `""`) and `autofocus` (boolean, default
+  `false`; kept off the trigger). The list shows the filtered
   options, not the raw `options`.
 - **`optionName` is read once at setup.** Fuse keys (`[optionName]`,
   threshold `0.3`, via `utils/option-search`) are fixed — changing
@@ -29,9 +30,15 @@ keyboard are Selector's.
 - **The search clears whenever the list closes** (pick in single-select,
   Escape, click outside, Tab out). Multi-select keeps the search after a
   pick and stays open.
-- **Opening focuses the search field** (click, Enter/Space/arrows on the
-  trigger, or `open()`), so phones pop the on-screen keyboard. For short
-  lists prefer plain `<orio-selector>`.
+- **Focus on open depends on how it opened.** Enter/Space/arrows on the
+  closed trigger and type-ahead always focus the search. A click/tap focuses
+  it only with `autofocus`; otherwise focus stays on the trigger (no phone
+  keyboard over the list) and Selector's trigger keys apply: arrows move the
+  highlight, Enter picks, Escape closes (search cleared). Detection: the
+  `$attrs` keydown on the trigger arms a flag for those keys while closed
+  (arrows only from a text field in a custom trigger, matching Selector);
+  the search-ref watch reads and resets it on every open/close. A custom
+  `#trigger` that drops `attrs` loses keyboard-open focus too.
 - **Type-ahead:** a printable key (no Ctrl/Meta/Alt, not Space) on the
   focused trigger opens the list, focuses the search and sets it to that
   character. Disabled → no open, no type-ahead. The listener rides on

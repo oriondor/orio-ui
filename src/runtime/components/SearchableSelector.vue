@@ -5,8 +5,14 @@ import type { SelectableOption, SelectProps } from "./Selector.vue";
 import { useOptionSearch } from "../utils/option-search";
 import { isImeComposing } from "../utils/keyboard";
 
-const props = withDefaults(defineProps<SelectProps>(), {
+export interface SearchableSelectProps extends SelectProps {
+  /** Focus the search when the list opens by click/tap (keyboard opens always do) */
+  autofocus?: boolean;
+}
+
+const props = withDefaults(defineProps<SearchableSelectProps>(), {
   field: "id",
+  autofocus: false,
 });
 
 const modelValue = defineModel<
@@ -16,13 +22,14 @@ const search = defineModel<string>("search", { default: "" });
 
 const { t } = useI18n();
 
-// defineModel props stay here; `search` would otherwise land on the trigger
+// defineModel props and `autofocus` stay here; `search` would otherwise land on the trigger
 const selectorProps = computed(() => {
   const {
     modelValue: _modelValue,
     search: _search,
     modelModifiers: _modelModifiers,
     searchModifiers: _searchModifiers,
+    autofocus: _autofocus,
     ...rest
   } = props as typeof props & Record<string, unknown>;
   return rest;
@@ -51,12 +58,21 @@ const selectorRef = ref<{ open: () => void } | null>(null);
 // mounted only while the list is open
 const searchInputRef = ref<HTMLInputElement | null>(null);
 
+// A keyboard open (Enter/Space/arrows on the trigger) always moves focus into
+// the search; a click/tap open only with `autofocus`, so phones don't pop the
+// on-screen keyboard over the list.
+const OPEN_KEYS = ["Enter", " ", "ArrowDown", "ArrowUp"];
+// Selector opens from a text field in a custom trigger on arrows only
+const EDITABLE_OPEN_KEYS = ["ArrowDown", "ArrowUp"];
+let openedByKeyboard = false;
+
 // open → focus the field; close (any way) → drop the search
 watch(
   searchInputRef,
   (input) => {
-    if (input) input.focus();
-    else search.value = "";
+    if (input && (props.autofocus || openedByKeyboard)) input.focus();
+    if (!input) search.value = "";
+    openedByKeyboard = false;
   },
   { flush: "post" },
 );
@@ -78,6 +94,25 @@ function isEditable(target: EventTarget | null): boolean {
 
 // Lands on the trigger via $attrs: a printable key starts a search.
 async function onTriggerKeydown(event: KeyboardEvent) {
+  // Selector's own trigger handler opens the list on these keys; like
+  // Selector, only a field nested in the trigger counts as editable, not a
+  // trigger root that is itself an input
+  const nestedEditable =
+    event.target !== event.currentTarget && isEditable(event.target);
+  const openKeys = nestedEditable ? EDITABLE_OPEN_KEYS : OPEN_KEYS;
+  if (
+    !searchInputRef.value &&
+    openKeys.includes(event.key) &&
+    !isImeComposing(event)
+  ) {
+    openedByKeyboard = true;
+    // the key may not open the list (disabled, or a custom trigger that only
+    // opens on click): don't let the flag leak into the next click open. The
+    // search ref watch has consumed it by now when the list did open.
+    nextTick(() => {
+      if (!searchInputRef.value) openedByKeyboard = false;
+    });
+  }
   if (props.disabled || event.defaultPrevented || event.isComposing) return;
   if (event.ctrlKey || event.metaKey || event.altKey) return;
   // Space keeps the Selector's open/select; named keys are longer than one char
