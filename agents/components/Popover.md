@@ -73,7 +73,13 @@ is the default slot; the panel content is the `#content` slot.
   body-teleports (Tooltip, Toast) are order-dependent — the later-mounted
   element wins. Mount-order is not stable across HMR.
 - **No `v-model:show`.** State is internal. Drive it through `toggle` (via
-  the slot prop) or by mounting/unmounting the component with `v-if`.
+  the slot prop or the exposed method) or by mounting/unmounting the
+  component with `v-if`.
+- **Exposed: `{ focusTrigger, toggle }`.** `toggle` is the same function the
+  slots get (async; resolves after re-measuring). Selector's `open()` uses it.
+  `focusTrigger(position = "first")` focuses the trigger's first focusable;
+  `"last"` is for a forward Tab exit, so native Tab moves past the whole
+  trigger. Escape during IME composition does not close.
 
 ## Quick reference
 

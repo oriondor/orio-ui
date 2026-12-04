@@ -42,6 +42,26 @@ combine with `useFuzzySearch` and slot `#options-addon`. Generic over
   highlight), Enter selects, Esc closes. `popoverToggleRef` is captured
   lazily from the trigger slot — the first keydown after mount may
   no-op if the popover hasn't initialized; subsequent keys work.
+- **Focus leaving the widget closes the list.** A `focusout` on the
+  Popover root (trigger) and on `.selector-content` closes when
+  `relatedTarget` is outside both (native Tab/Shift+Tab off the trigger,
+  focusing another control). A null `relatedTarget` (window switch, a
+  focused control unmounting, click on nothing focusable) is ignored —
+  click outside stays the Popover's `onClickOutside`.
+- **Mouse picks never move focus.** The listbox prevents default on
+  `mousedown`, so clicking an option leaves focus where it was — the
+  trigger, a `#trigger` input, or an `#options-header` search field — and
+  arrows/Escape keep working after a click (multi-select stays open).
+  Interactive controls inside an `#option` slot therefore cannot take focus
+  by mouse; put them in `#options-header`/`#options-addon` instead.
+  Option rows get `tabindex="-1"` (ListItem's `selectable` would make them
+  tab stops): the highlight is `aria-activedescendant`-driven, so Tab from a
+  header field goes straight to the addon.
+- **IME:** keydowns during composition (`isComposing`, or keyCode 229 for
+  Safari's committing Enter) are ignored by trigger/content handlers and by
+  Popover's Escape (`utils/keyboard.ts` `isImeComposing`), so Enter commits
+  the composition instead of selecting and Escape cancels it instead of
+  closing.
 - **i18n keys are required.** The component calls `useI18n()` and
   references `selector.placeholder`, `selector.selected` ({count}), and
   `selector.noOptions`. Consumers must have these keys in their locale
@@ -70,7 +90,11 @@ combine with `useFuzzySearch` and slot `#options-addon`. Generic over
   Wire `triggerKeydown` onto your element's `@keydown` to reuse the roving
   list navigation (arrows/Home/End/Enter/Escape); it skips typing keys when
   the event comes from an inner `<input>`/editable (only
-  ArrowUp/ArrowDown/Escape pass through). **`toggle` seeds the highlight
+  ArrowUp/ArrowDown/Escape pass through, plus Tab from the trigger's last
+  focusable into the open addon; plain Home/End in an inner text `<input>`
+  follow the addon text-field rule below — open + empty → highlight
+  first/last, otherwise caret only via `setSelectionRange`, so macOS never
+  scrolls the page). **`toggle` seeds the highlight
   itself** — opening the list (`toggle(true)`, or `toggle()` from a closed
   state) resets the roving highlight to the selected/first item, so a custom
   trigger just opens and never manages the highlight. `selectHighlighted()`
@@ -84,20 +108,57 @@ combine with `useFuzzySearch` and slot `#options-addon`. Generic over
   selected, getOptionKey, getOptionLabel }`.
 - `#no-options` — replaces the default `<orio-empty-state>` when
   `options.length === 0`.
+- `#options-header` — content rendered **before** the list inside
+  `.selector-content`, pinned outside the list's scroll area (e.g. a search input). The `ul` is the scroller; header and addon never scroll.
+  Receives `{ toggle, listboxId, activeOptionId, highlightedIndex }`.
+  `activeOptionId` is the highlighted option's id or `undefined` — put it on
+  a search `role="combobox"` input's `aria-activedescendant`. Its wrapper
+  (`.selector-options-header`) only renders when the slot is passed. Keys:
+  same as `#options-addon`; header + addon focusables are **one** Tab
+  sequence (header first): Tab from the trigger lands on the first header
+  control, Shift+Tab from it returns to the trigger, Tab past the last addon
+  control closes. With the slot present, `.selector-content` locks its
+  `min-height` to the height measured at open; it resets on close. Without the slot, nothing is locked.
 - `#options-addon` — extra content rendered **after** the list (e.g. a
   "create new" button, a search input). Keyboard: Tab from the open trigger
-  (built-in or `triggerKeydown`) focuses its first focusable; ArrowUp/Down
-  in it move the list highlight and Enter in a text `<input>` selects it
-  (Space/letters/Home/End stay with the field); Shift+Tab from its first
-  control returns to the trigger; Tab past its last control closes and
-  continues after the trigger (no trap); Escape closes and refocuses the
+  (built-in or `triggerKeydown`) focuses its first focusable — from a custom
+  trigger only when Tab comes from the trigger element itself or its **last**
+  inner focusable (e.g. TaggableSelector's input); Tab between several inner
+  controls stays native; ArrowUp/Down
+  in it move the list highlight and Enter in a text `<input>` selects it;
+  plain Home/End in a text `<input>` move the highlight to first/last while
+  the field is empty, otherwise they are `preventDefault`ed and move the
+  caret via `setSelectionRange` (macOS Chrome maps Home/End to "scroll the
+  nearest scroller", i.e. the list, and never moves the caret); Shift or
+  other modified Home/End, Space and letters stay native; Shift+Tab from its first
+  control returns to the trigger; Tab past its last control closes, focuses
+  the trigger's **last** focusable (`focusTrigger("last")`) and continues
+  after the whole trigger (no trap); Escape closes and refocuses the
   trigger (Popover). No focusable content means Tab behaves as before.
+  A header/addon control that unmounts while focused after a click (e.g.
+  TaggableSelector's Create button once the option exists) hands focus back
+  to the trigger (`focusTrigger`) with the list still open. Focus is read in
+  a `click` **capture** listener: a real click runs microtasks (Vue's
+  re-render) between listeners, so the control is already gone by bubble.
+
+## Option ids, highlight and `open()`
+
+- **Every option `<li>` has `id="${listboxId}-option-${index}"`** — unique
+  per Selector (`useId`), index-based, so ids follow the current `options`
+  array, not the option identity.
+- **Changing `options` while open re-seeds the highlight** (only when the option keys change — a rebuilt array with the same keys is ignored) to the selected option in the new list, else 0, else -1 when empty
+  (Enter is then a no-op). Changes while closed are ignored; the next open
+  seeds it anyway. Every seed (open, `open()`, re-seed) scrolls the
+  highlighted row to the vertical center of `.selector-content` (below the
+  header) without scrolling the page; arrow keys scroll it `nearest`.
+- **`defineExpose({ open })`** — `selectorRef.open()` opens the popover (via
+  Popover's exposed `toggle`) and seeds the highlight. No-op before mount.
 
 ## Gotchas
 
-- **No built-in search.** For filterable selectors, render an
-  `<orio-input>` in `#options-addon` and pass a filtered array to
-  `:options`.
+- **No built-in search.** For filterable selectors, render a search input
+  in `#options-header` (pinned, height-locked) or `#options-addon` and pass
+  a filtered array to `:options`.
 - **Multi-select trigger shows "N selected" by default.** Override via
   `#trigger-label` for display-only chips; removable chips need a custom
   `#trigger` (see Quick reference). No slot
@@ -191,7 +252,8 @@ demo also holds the scoped `.demo-tags-*` styles.
 ## Related
 
 - `<orio-taggable-selector>` — pre-built multi-select with tag chips.
+- `<orio-searchable-selector>` — pre-built Selector with a fuzzy search field in `#options-header`.
 - `<orio-list-item>` — the row primitive used inside the listbox.
 - `useListKeyboard` — keyboard nav composable.
-- `useFuzzySearch` — pair with `#options-addon` for a search filter.
+- `useFuzzySearch` — pair with `#options-header`/`#options-addon` for a search filter.
 - Public API reference: `docs/components/selector.md`.

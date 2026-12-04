@@ -62,6 +62,7 @@ not edit by hand.
 - **money input, currency input, price field, amount field, minor units, cents** → `NumberInput/Money.vue` (read the agent doc first)
 - **number input vertical, chevron stepper, stacked-arrow numeric input** → `NumberInput/Vertical.vue` (read the agent doc first)
 - **radio, radio button, single-choice from group** → `RadioButton.vue` (read the agent doc first)
+- **searchable select, filterable dropdown, select with search, combobox search in list, single or multi-select** → `SearchableSelector.vue` (read the agent doc first)
 - **OTP input, one-time password, verification code, PIN code, segmented code boxes** → `SegmentedInput.vue` (read the agent doc first)
 - **select, dropdown, combobox, listbox picker, single or multi-select** → `Selector.vue` (read the agent doc first)
 - **range slider, range input, value slider** → `Slider.vue` (read the agent doc first)

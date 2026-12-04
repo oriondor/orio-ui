@@ -1,10 +1,11 @@
 import { describe, it, expect, vi, beforeAll } from "vitest";
-import { mount } from "@vue/test-utils";
+import { flushPromises, mount } from "@vue/test-utils";
 import { defineComponent, h } from "vue";
 import TaggableSelector from "../../src/runtime/components/TaggableSelector.vue";
 import Selector from "../../src/runtime/components/Selector.vue";
 import Tag from "../../src/runtime/components/Tag.vue";
 import ListItem from "../../src/runtime/components/ListItem.vue";
+import Popover from "../../src/runtime/components/Popover.vue";
 import { i18n } from "../../src/runtime/i18n";
 
 const ControlStub = {
@@ -291,7 +292,7 @@ describe("TaggableSelector", () => {
     });
 
     const searchInputElement = wrapper.find(".taggable-search").element;
-    ["Home", "End", " ", "ArrowLeft", "ArrowRight"].forEach((key) => {
+    [" ", "ArrowLeft", "ArrowRight"].forEach((key) => {
       const event = new KeyboardEvent("keydown", {
         key,
         bubbles: true,
@@ -429,6 +430,216 @@ describe("TaggableSelector", () => {
       expect(
         wrapper.get(".taggable-search").attributes("disabled"),
       ).toBeDefined();
+    });
+  });
+
+  describe("Home/End in the search input", () => {
+    function press(target: Element, key: string, init: KeyboardEventInit = {}) {
+      const event = new KeyboardEvent("keydown", {
+        key,
+        bubbles: true,
+        cancelable: true,
+        ...init,
+      });
+      target.dispatchEvent(event);
+      return event;
+    }
+
+    const highlighted = (wrapper: ReturnType<typeof mount>) =>
+      wrapper.find("li.highlighted").text();
+
+    function mountOpen(search = "") {
+      return mount(TaggableSelector, {
+        props: { options: objectOptions, optionName: "name", search },
+        global: globalOptions,
+        attachTo: document.body,
+      });
+    }
+
+    it("list open, empty search: highlight the first/last option", async () => {
+      const wrapper = mountOpen();
+      const input = wrapper.get(".taggable-search").element;
+      expect(press(input, "End").defaultPrevented).toBe(true);
+      await flushPromises();
+      expect(highlighted(wrapper)).toBe("Nuxt");
+      expect(press(input, "Home").defaultPrevented).toBe(true);
+      await flushPromises();
+      expect(highlighted(wrapper)).toBe("Vue");
+      wrapper.unmount();
+    });
+
+    it("list open, with text: move only the caret (no page or list scroll)", async () => {
+      const wrapper = mountOpen("u");
+      const input = wrapper.get(".taggable-search").element as HTMLInputElement;
+      input.setSelectionRange(1, 1);
+      await flushPromises();
+      const before = wrapper.find("li.highlighted").exists()
+        ? highlighted(wrapper)
+        : null;
+      const home = press(input, "Home");
+      expect(home.defaultPrevented).toBe(true);
+      expect([input.selectionStart, input.selectionEnd]).toEqual([0, 0]);
+      const end = press(input, "End");
+      expect(end.defaultPrevented).toBe(true);
+      expect([input.selectionStart, input.selectionEnd]).toEqual([1, 1]);
+      await flushPromises();
+      expect(
+        wrapper.find("li.highlighted").exists() ? highlighted(wrapper) : null,
+      ).toBe(before);
+      wrapper.unmount();
+    });
+
+    it("list closed: caret only, the list stays closed", async () => {
+      for (const search of ["", "re"]) {
+        const wrapper = mount(TaggableSelector, {
+          props: { options: objectOptions, optionName: "name", search },
+          global: {
+            ...globalOptions,
+            stubs: { ...globalOptions.stubs, "orio-popover": Popover },
+          },
+          attachTo: document.body,
+        });
+        const input = wrapper.get(".taggable-search")
+          .element as HTMLInputElement;
+        input.setSelectionRange(1, 1);
+        expect(press(input, "Home").defaultPrevented).toBe(true);
+        expect([input.selectionStart, input.selectionEnd]).toEqual([0, 0]);
+        expect(press(input, "End").defaultPrevented).toBe(true);
+        expect(input.selectionStart).toBe(search.length);
+        await flushPromises();
+        expect(document.querySelector(".selector-content")).toBeNull();
+        wrapper.unmount();
+      }
+    });
+
+    it("leaves Shift and other modified Home/End to the browser", () => {
+      const wrapper = mountOpen("u");
+      const input = wrapper.get(".taggable-search").element;
+      for (const init of [
+        { shiftKey: true },
+        { metaKey: true },
+        { ctrlKey: true },
+        { altKey: true },
+      ]) {
+        expect(press(input, "Home", init).defaultPrevented).toBe(false);
+        expect(press(input, "End", init).defaultPrevented).toBe(false);
+      }
+      wrapper.unmount();
+    });
+  });
+
+  describe("Tab from the search input into the create addon", () => {
+    function mountReal(props: Record<string, unknown> = {}) {
+      return mount(TaggableSelector, {
+        props: { options: objectOptions, optionName: "name", ...props },
+        global: {
+          ...globalOptions,
+          stubs: { ...globalOptions.stubs, "orio-popover": Popover },
+        },
+        attachTo: document.body,
+      });
+    }
+
+    function pressTab(target: Element, init: KeyboardEventInit = {}) {
+      const event = new KeyboardEvent("keydown", {
+        key: "Tab",
+        bubbles: true,
+        cancelable: true,
+        ...init,
+      });
+      target.dispatchEvent(event);
+      return event;
+    }
+
+    const createButton = () =>
+      document.querySelector<HTMLButtonElement>(".create-option button");
+
+    async function typeAndOpen(wrapper: ReturnType<typeof mountReal>) {
+      const input = wrapper.get(".taggable-search");
+      (input.element as HTMLInputElement).focus();
+      await input.setValue("Zzz");
+      await flushPromises();
+      return input.element as HTMLInputElement;
+    }
+
+    it("moves focus into the open addon's Create button", async () => {
+      const wrapper = mountReal();
+      const input = await typeAndOpen(wrapper);
+      expect(createButton()).not.toBeNull();
+      const event = pressTab(input);
+      expect(event.defaultPrevented).toBe(true);
+      expect(document.activeElement).toBe(createButton());
+      wrapper.unmount();
+    });
+
+    it("leaves Tab native while the list is closed", async () => {
+      const wrapper = mountReal({ search: "Zzz" });
+      const input = wrapper.get(".taggable-search").element;
+      expect(createButton()).toBeNull();
+      expect(pressTab(input).defaultPrevented).toBe(false);
+      wrapper.unmount();
+    });
+
+    it("leaves Tab native when the addon has nothing focusable", async () => {
+      const wrapper = mountReal({ allowCreate: false });
+      const input = await typeAndOpen(wrapper);
+      expect(
+        document.querySelector('[role="listbox"], .empty-state-stub'),
+      ).not.toBeNull();
+      expect(pressTab(input).defaultPrevented).toBe(false);
+      expect(document.activeElement).toBe(input);
+      wrapper.unmount();
+    });
+
+    it("Create by keyboard returns focus to the search input, list open", async () => {
+      const wrapper = mountReal();
+      const input = await typeAndOpen(wrapper);
+      pressTab(input);
+      const button = createButton()!;
+      expect(document.activeElement).toBe(button);
+      // Enter/Space on a button fire click; the create clears the search,
+      // so the focused Create button unmounts
+      button.click();
+      await flushPromises();
+      expect(wrapper.emitted("create")).toEqual([["Zzz"]]);
+      expect(createButton()).toBeNull();
+      expect(document.activeElement).toBe(input);
+      expect(document.querySelector(".selector-content")).not.toBeNull();
+
+      // Escape still closes from there
+      input.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "Escape",
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+      await flushPromises();
+      expect(document.querySelector(".selector-content")).toBeNull();
+      wrapper.unmount();
+    });
+
+    it("closes when focus leaves the widget (no Create button)", async () => {
+      const outside = document.createElement("button");
+      document.body.append(outside);
+      const wrapper = mountReal({ allowCreate: false });
+      await typeAndOpen(wrapper);
+      expect(document.querySelector(".selector-content")).not.toBeNull();
+      outside.focus();
+      await flushPromises();
+      expect(document.querySelector(".selector-content")).toBeNull();
+      wrapper.unmount();
+      outside.remove();
+    });
+
+    it("Shift+Tab from the Create button returns to the search input", async () => {
+      const wrapper = mountReal();
+      const input = await typeAndOpen(wrapper);
+      pressTab(input);
+      const event = pressTab(createButton()!, { shiftKey: true });
+      expect(event.defaultPrevented).toBe(true);
+      expect(document.activeElement).toBe(input);
+      wrapper.unmount();
     });
   });
 });

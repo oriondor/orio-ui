@@ -24,6 +24,7 @@
 import { ref, computed, inject, nextTick, useTemplateRef, watch } from "vue";
 import { modalTeleportTarget } from "../utils/modal";
 import { getFocusable } from "../utils/focusable";
+import { isImeComposing } from "../utils/keyboard";
 import {
   useElementBounding,
   onClickOutside,
@@ -80,17 +81,21 @@ const modalTarget = inject(modalTeleportTarget, null);
 const teleportTarget = computed(() => modalTarget?.value ?? "body");
 
 function closeOnEscape(event: KeyboardEvent) {
-  if (event.defaultPrevented) return;
+  // Escape during IME composition cancels the composition, not the popover
+  if (event.defaultPrevented || isImeComposing(event)) return;
   event.preventDefault();
   showPopover.value = false;
   // focus was inside the content that is about to unmount
   focusTrigger();
 }
 
-function focusTrigger() {
-  getFocusable(triggerRef.value)[0]?.focus();
+// "last" for a forward Tab exit, so the browser's Tab moves past the whole
+// trigger instead of into its next control
+function focusTrigger(position: "first" | "last" = "first") {
+  const focusables = getFocusable(triggerRef.value);
+  (position === "last" ? focusables.at(-1) : focusables[0])?.focus();
 }
-defineExpose({ focusTrigger });
+defineExpose({ focusTrigger, toggle: togglePopover });
 const VIEWPORT_MARGIN = 8;
 const triggerRect = ref<DOMRect | null>(null);
 const popoverRect = ref<DOMRect | null>(null);

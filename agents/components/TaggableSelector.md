@@ -35,8 +35,18 @@ renders the selection as a row of `<orio-tag>` chips. Read
 - **Trigger is a `<div role="combobox">`, not a button**, so it can legally
   contain the chips + `<input>`. Keydown is forwarded to Selector via the
   `triggerKeydown` slot prop, so arrow/Escape navigation of the list is the
-  same as the plain Selector (Enter/Space/typing stay with the input). The
-  combobox sets `aria-controls` from the `listboxId` slot prop.
+  same as the plain Selector (Enter/Space/typing stay with the input).
+  Plain Home/End in the input: list open + empty search → highlight
+  first/last; otherwise caret only (default prevented — macOS Chrome would
+  scroll the page). Shift/modified Home/End stay native. The
+  combobox sets `aria-controls` from the `listboxId` slot prop. Tab from the
+  input (the trigger's last focusable) with the list open moves into the
+  **Create "…"** button; Shift+Tab from it returns to the input (Popover's
+  `focusTrigger` focuses the trigger's first focusable). No Create button or
+  closed list → native Tab (focus leaving the widget closes the list,
+  Selector's `focusout` rule). Activating Create (click, Enter, Space) clears
+  the search, so the button unmounts; Selector then refocuses the input
+  (list stays open, Escape/Tab work).
 - **Opening seeds the highlight.** The input's `@click`/`@input` just call
   `toggle(true)`; the Selector's `toggle` seeds the roving highlight on open
   itself, so the list is keyboard-navigable from the first arrow press with
@@ -121,6 +131,8 @@ function createSkill(name: string) {
 
 - `<orio-selector>` — base; for removable chips without search, use a custom
   `#trigger` with `<orio-tag removable>` (see its quick reference).
+- `<orio-searchable-selector>` — search inside the dropdown instead of the
+  trigger; single or multi-select, no create.
 - `<orio-tag>` — the chip primitive rendered in the trigger (`removable`
   adds a native remove button).
 - Public API reference: `docs/components/taggable-selector.md`.

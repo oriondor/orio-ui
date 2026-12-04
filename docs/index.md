@@ -38,7 +38,7 @@ Start using components:
 
 ### Components
 
-- Form controls: Input, NumberInput, NumberInputVertical, NumberInputHorizontal, NumberInputMoney, Textarea, CheckBox, CheckboxGroup, RadioButton, DatePicker, DateRangePicker, Selector, TaggableSelector, SwitchButton
+- Form controls: Input, NumberInput, NumberInputVertical, NumberInputHorizontal, NumberInputMoney, Textarea, CheckBox, CheckboxGroup, RadioButton, DatePicker, DateRangePicker, Selector, SearchableSelector, TaggableSelector, SwitchButton
 - Navigation: Button, NavButton, Form, Modal, Popover, Tooltip, Banner
 - Display: Icon, LoadingSpinner, EmptyState, Tag, Badge, ListItem, DashedContainer
 - View: Text, Dates, Separator

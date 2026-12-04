@@ -38,7 +38,7 @@ export default defineNuxtConfig({
 
 ### Компоненти
 
-- Елементи форм: Input, NumberInput, NumberInputVertical, NumberInputHorizontal, NumberInputMoney, Textarea, CheckBox, CheckboxGroup, RadioButton, DatePicker, DateRangePicker, Selector, TaggableSelector, SwitchButton
+- Елементи форм: Input, NumberInput, NumberInputVertical, NumberInputHorizontal, NumberInputMoney, Textarea, CheckBox, CheckboxGroup, RadioButton, DatePicker, DateRangePicker, Selector, SearchableSelector, TaggableSelector, SwitchButton
 - Навігація: Button, NavButton, Form, Modal, Popover, Tooltip, Banner
 - Відображення: Icon, LoadingSpinner, EmptyState, Tag, Badge, ListItem, DashedContainer
 - Перегляд: Text, Dates, Separator

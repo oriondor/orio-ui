@@ -398,6 +398,8 @@ A disabled selector is not focusable and does not open.
 }
 </style>
 
+The list closes when focus moves outside the selector — <kbd>Tab</kbd> / <kbd>Shift</kbd>+<kbd>Tab</kbd> off the trigger, or a click outside.
+
 ## Usage
 
 ### Simple String Array
@@ -483,9 +485,16 @@ const users = [
 | `trigger` | `{ toggle, control, isOpen, listboxId, triggerKeydown, selectHighlighted, getOptionKey, getOptionLabel, attrs }` | Custom trigger element |
 | `trigger-content` | `{ toggle, getOptionKey, getOptionLabel, attrs }` | Custom trigger content |
 | `trigger-label` | `{ toggle, getOptionKey, getOptionLabel, attrs }` | Custom trigger label text |
+| `options-header` | `{ toggle, listboxId, activeOptionId, highlightedIndex }` | Content pinned above the list (outside its scroll area), e.g. a search field. `activeOptionId` is the highlighted option's id (each option is `${listboxId}-option-${index}`), for `aria-activedescendant`. Tab order and keys match `options-addon` (header first). While open the panel keeps the height it opened with, so filtering does not shrink it |
 | `option` | `{ option, toggle, selected, getOptionKey, getOptionLabel }` | Custom option rendering |
 | `no-options` | - | Custom empty state when no options |
-| `options-addon` | - | Additional content at bottom of dropdown. Tab from the open trigger moves into it; ArrowUp/ArrowDown and Enter in a text field drive the list; Shift+Tab and Escape return to the trigger |
+| `options-addon` | - | Additional content at bottom of dropdown. Tab from the open trigger moves into it (from a custom `#trigger`: from its last focusable control); ArrowUp/ArrowDown and Enter in a text field drive the list, Home/End too while the field is empty (with text they move the caret, the list does not scroll); Shift+Tab and Escape return to the trigger. A focused control that disappears after a click (e.g. a Create button) hands focus back to the trigger |
+
+## Exposed
+
+| Method | Description |
+|--------|-------------|
+| `open()` | Opens the list and highlights the selected (or first) option |
 
 ## Attributes
 
