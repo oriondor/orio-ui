@@ -85,7 +85,7 @@ import { ref } from 'vue'
 
 ## Features
 
-- Automatic viewport detection
+- Automatic viewport detection: flips and clamps within the visible area, so the on-screen keyboard counts as no room (`visualViewport`, when supported)
 - Fallback positioning if content doesn't fit
 - Click outside to close
 - Teleports to body

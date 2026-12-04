@@ -35,17 +35,35 @@ is the default slot; the panel content is the `#content` slot.
   then perpendicular axes — first fit wins. `currentPosition` is the
   resolved value. No way to disable the fallback. The final `top`/`left`
   is then clamped 8px inside the viewport, so a panel near an edge
-  slides over instead of going off-screen. The wrapper also has
+  slides over instead of going off-screen.
+- **Bounds are the visible area.** While open, `useVisualViewport({ active:
+  showPopover })` supplies the on-screen area; flip space and clamp use
+  `offsetTop … offsetTop + height` (likewise left/width), in the same
+  layout-viewport space as `getBoundingClientRect`. So the iOS keyboard
+  counts as "no room" and an iOS pan moves the bounds. Without
+  `visualViewport`: flip uses `window.innerWidth/innerHeight`, clamp
+  `documentElement.clientWidth/clientHeight` (old math).
+- **`position: fixed` origin is measured, not assumed.** Inside a modal
+  the panel's containing block is the overlay (`backdrop-filter`, top at
+  the visual viewport's `offsetTop`) or the `.modal` mid-morph
+  (`transform`). Each measure appends a bare fixed probe to the panel's
+  parent, reads its rect and subtracts that origin from `top`/`left`. The wrapper also has
   `max-width: calc(100% - 16px)`; content wider than that must be able
   to shrink (Calendar/MonthCalendar use `max-width: 100%`).
 - **`offset` is gap in px between trigger and panel.** Default `10`.
 - **Click outside closes**, with `triggerRef` in the ignore list.
 - **Reposition on scroll/resize** uses capture-phase listeners that
   default to `window` (SSR-safe — no explicit `window` target), so it
-  catches nested scrolling ancestors. Scrolls *inside* the panel are
-  ignored — re-measuring hides the panel, which kills iOS touch scroll. Panel resizes via
+  catches nested scrolling ancestors. Panel resizes via
   `useElementBounding` also trigger reposition, as does any capture-phase
-  `transitionend` (a parent modal's open morph settles the position).
+  `transitionend` (a parent modal's open morph settles the position), and
+  any `visualViewport` resize/scroll (iOS keyboard and pans fire no window
+  events). Scrolls and transitions whose target is *inside* the panel
+  (row hover backgrounds) are skipped: they can't move the trigger.
+- **A redraw never hides or detaches the panel.** iOS cancels an
+  in-flight touch scroll (momentum included) whose target goes hidden in
+  layout. Measuring is synchronous, so nothing paints mid-measure; do not
+  reintroduce a `visibility: hidden` toggle "against flicker".
 - **Esc inside the panel closes it** (`preventDefault`s, so a parent
   modal stays open) and refocuses the trigger's first enabled focusable
   (`button`, `a[href]`, `input`, `[tabindex]` not `-1`). No focus
@@ -61,10 +79,9 @@ is the default slot; the panel content is the `#content` slot.
   popover.
 - **No arrow / caret.** Add your own pseudo-element on the content slot if
   needed; the wrapper offers no anchor point.
-- **First-paint flicker is avoided via `visibility: hidden`** during
-  measurement, but only briefly. If your trigger animates while opening,
-  the trigger rect read on `nextTick` may be mid-animation — measure after
-  the animation, or open without animating the trigger.
+- **Trigger animating while opening:** the trigger rect read on
+  `nextTick` may be mid-animation — measure after the animation, or open
+  without animating the trigger.
 - **`appear` transition fires only on first paint.** Reopening the same
   popover does not re-trigger `appear` — only the standard enter
   transition. Make sure your `animate-fade-slide` styles cover both.

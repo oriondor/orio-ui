@@ -24,6 +24,7 @@
 import { ref, computed, inject, nextTick, useTemplateRef, watch } from "vue";
 import { modalTeleportTarget } from "../utils/modal";
 import { getFocusable } from "../utils/focusable";
+import { useVisualViewport } from "../composables/useVisualViewport";
 import { isImeComposing } from "../utils/keyboard";
 import {
   useElementBounding,
@@ -76,6 +77,9 @@ const { width: popoverWidth, height: popoverHeight } =
 
 const showPopover = ref(false);
 
+// the part of the page on screen: shrinks with the iOS keyboard, offset when iOS pans
+const visualViewport = useVisualViewport({ active: showPopover });
+
 // inside a modal, stay in its dialog so screen readers can reach the content
 const modalTarget = inject(modalTeleportTarget, null);
 const teleportTarget = computed(() => modalTarget?.value ?? "body");
@@ -99,6 +103,38 @@ defineExpose({ focusTrigger, toggle: togglePopover });
 const VIEWPORT_MARGIN = 8;
 const triggerRect = ref<DOMRect | null>(null);
 const popoverRect = ref<DOMRect | null>(null);
+// layout-viewport position of the panel's `position: fixed` origin; non-zero
+// when an ancestor is its containing block (Modal's overlay has a
+// backdrop-filter and sits at the visual viewport's offsetTop)
+const containerOrigin = ref({ top: 0, left: 0 });
+
+/**
+ * Visible area in layout-viewport coordinates (same space as
+ * getBoundingClientRect). Falls back to the given window size when the
+ * visual viewport is unknown.
+ */
+function visibleArea(fallbackWidth: number, fallbackHeight: number) {
+  const top = visualViewport.offsetTop.value ?? 0;
+  const left = visualViewport.offsetLeft.value ?? 0;
+  return {
+    top,
+    left,
+    bottom: top + (visualViewport.height.value ?? fallbackHeight),
+    right: left + (visualViewport.width.value ?? fallbackWidth),
+  };
+}
+
+function measureContainerOrigin(popoverEl: HTMLElement) {
+  const parent = popoverEl.parentElement;
+  if (!parent) return { top: 0, left: 0 };
+  // the panel itself may be mid enter-transform, so probe with a bare element
+  const probe = document.createElement("div");
+  probe.style.cssText = "position:fixed;top:0;left:0;width:0;height:0;";
+  parent.appendChild(probe);
+  const { top, left } = probe.getBoundingClientRect();
+  probe.remove();
+  return { top, left };
+}
 
 /**
  * Calculates the inline style for the popover based on position & offset.
@@ -144,18 +180,21 @@ const popoverStyle = computed(() => {
     leftValue = tRect.right + offset;
   }
 
-  // keep the panel on screen when the trigger sits near an edge
-  const viewportWidth = document.documentElement.clientWidth;
-  const viewportHeight = document.documentElement.clientHeight;
-  const clamp = (value: number, size: number, viewport: number) =>
+  // keep the panel in the visible area when the trigger sits near an edge
+  const visible = visibleArea(
+    document.documentElement.clientWidth,
+    document.documentElement.clientHeight,
+  );
+  const clamp = (value: number, size: number, start: number, end: number) =>
     Math.max(
-      VIEWPORT_MARGIN,
-      Math.min(value, viewport - size - VIEWPORT_MARGIN),
+      start + VIEWPORT_MARGIN,
+      Math.min(value, end - size - VIEWPORT_MARGIN),
     );
+  const origin = containerOrigin.value;
 
   return {
-    top: `${clamp(topValue, pRect.height, viewportHeight)}px`,
-    left: `${clamp(leftValue, pRect.width, viewportWidth)}px`,
+    top: `${clamp(topValue, pRect.height, visible.top, visible.bottom) - origin.top}px`,
+    left: `${clamp(leftValue, pRect.width, visible.left, visible.right) - origin.left}px`,
   };
 });
 
@@ -196,12 +235,13 @@ function checkIfFits(
   offset: number,
 ) {
   const [main] = position.split("-");
+  const visible = visibleArea(window.innerWidth, window.innerHeight);
 
   const space = {
-    top: tRect.top,
-    bottom: window.innerHeight - tRect.bottom,
-    left: tRect.left,
-    right: window.innerWidth - tRect.right,
+    top: tRect.top - visible.top,
+    bottom: visible.bottom - tRect.bottom,
+    left: tRect.left - visible.left,
+    right: visible.right - tRect.right,
   };
 
   if (main === "top" && space.top < pRect.height + offset) return false;
@@ -224,29 +264,18 @@ async function updateRects() {
   if (!triggerEl || !popoverEl) return;
 
   const tRect = triggerEl.getBoundingClientRect();
+  // never hide or detach the panel here: iOS cancels a touch scroll whose
+  // target goes hidden, and this is synchronous, so nothing paints mid-measure
+  const pRect = popoverEl.getBoundingClientRect();
+  containerOrigin.value = measureContainerOrigin(popoverEl);
   triggerRect.value = tRect;
+  popoverRect.value = pRect;
 
-  const fallbacks = getFallbackPositions(props.position);
-
-  // Hide while measuring to avoid flicker
-  popoverEl.style.visibility = "hidden";
-
-  for (const pos of fallbacks) {
-    const pRect = popoverEl.getBoundingClientRect();
-    const fits = checkIfFits(pos, tRect, pRect, props.offset);
-
-    if (fits) {
-      popoverRect.value = pRect;
-      currentPosition.value = pos;
-      popoverEl.style.visibility = "";
-      return;
-    }
-  }
-
-  // No position fits — use original and restore visibility
-  popoverRect.value = popoverEl.getBoundingClientRect();
-  currentPosition.value = props.position;
-  popoverEl.style.visibility = "";
+  // first fitting candidate wins; none fits → the requested position
+  currentPosition.value =
+    getFallbackPositions(props.position).find((pos) =>
+      checkIfFits(pos, tRect, pRect, props.offset),
+    ) ?? props.position;
 }
 
 /**
@@ -283,20 +312,30 @@ function redrawPopover() {
 }
 
 watch([popoverWidth, popoverHeight], redrawPopover);
-
-// scrolling inside the panel doesn't move it; re-measuring there hides the
-// panel mid-gesture, which makes iOS drop the touch scroll
-useEventListener(
-  "scroll",
-  (event: Event) => {
-    if (containerRef.value?.contains(event.target as Node)) return;
-    redrawPopover();
-  },
-  { capture: true },
+// iOS keyboard open/close and pans fire no window scroll/resize
+watch(
+  [
+    visualViewport.height,
+    visualViewport.width,
+    visualViewport.offsetTop,
+    visualViewport.offsetLeft,
+  ],
+  redrawPopover,
 );
+
+// scrolls and transitions inside the panel (row hover backgrounds) can't move
+// the trigger; skip the re-measure work while the user scrolls the list
+function redrawUnlessInsidePanel(event: Event) {
+  // a synthetic window scroll has window as target, not a Node
+  const target = event.target;
+  if (target instanceof Node && containerRef.value?.contains(target)) return;
+  redrawPopover();
+}
+
+useEventListener("scroll", redrawUnlessInsidePanel, { capture: true });
 useEventListener("resize", redrawPopover, { capture: true });
 // a parent modal's open morph moves the trigger; re-measure once it settles
-useEventListener("transitionend", redrawPopover, { capture: true });
+useEventListener("transitionend", redrawUnlessInsidePanel, { capture: true });
 </script>
 <style lang="scss" scoped>
 .popover {
