@@ -54,6 +54,14 @@ combine with `useFuzzySearch` and slot `#options-addon`. Generic over
   arrows/Escape keep working after a click (multi-select stays open).
   Interactive controls inside an `#option` slot therefore cannot take focus
   by mouse; put them in `#options-header`/`#options-addon` instead.
+  Option rows get `tabindex="-1"` (ListItem's `selectable` would make them
+  tab stops): the highlight is `aria-activedescendant`-driven, so Tab from a
+  header field goes straight to the addon.
+- **IME:** keydowns during composition (`isComposing`, or keyCode 229 for
+  Safari's committing Enter) are ignored by trigger/content handlers and by
+  Popover's Escape (`utils/keyboard.ts` `isImeComposing`), so Enter commits
+  the composition instead of selecting and Escape cancels it instead of
+  closing.
 - **i18n keys are required.** The component calls `useI18n()` and
   references `selector.placeholder`, `selector.selected` ({count}), and
   `selector.noOptions`. Consumers must have these keys in their locale
@@ -123,8 +131,9 @@ combine with `useFuzzySearch` and slot `#options-addon`. Generic over
   caret via `setSelectionRange` (macOS Chrome maps Home/End to "scroll the
   nearest scroller", i.e. the list, and never moves the caret); Shift or
   other modified Home/End, Space and letters stay native; Shift+Tab from its first
-  control returns to the trigger; Tab past its last control closes and
-  continues after the trigger (no trap); Escape closes and refocuses the
+  control returns to the trigger; Tab past its last control closes, focuses
+  the trigger's **last** focusable (`focusTrigger("last")`) and continues
+  after the whole trigger (no trap); Escape closes and refocuses the
   trigger (Popover). No focusable content means Tab behaves as before.
   A header/addon control that unmounts while focused after a click (e.g.
   TaggableSelector's Create button once the option exists) hands focus back

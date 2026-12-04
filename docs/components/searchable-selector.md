@@ -145,7 +145,7 @@ Opening the list focuses the search field, which pops the on-screen keyboard on 
 | Key | Where | Action |
 | --- | ----- | ------ |
 | <kbd>Enter</kbd> / <kbd>Space</kbd> / <kbd>↓</kbd> / <kbd>↑</kbd> | Trigger | Open the list and focus the search field. |
-| Any printable character | Trigger | Open the list (if closed), focus the search and start it with that character. |
+| Any printable character except <kbd>Space</kbd>, without <kbd>Ctrl</kbd> / <kbd>⌘</kbd> / <kbd>Alt</kbd> | Trigger | Open the list (if closed), focus the search and start it with that character. <kbd>Space</kbd> only opens the list; nothing is typed. |
 | <kbd>↓</kbd> / <kbd>↑</kbd> | Search | Move the highlighted option. |
 | <kbd>Enter</kbd> | Search | Select the highlighted option. |
 | <kbd>Home</kbd> / <kbd>End</kbd> | Search | Empty search: highlight the first / last option. With text: move the caret to the start / end (the list does not scroll). |

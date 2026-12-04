@@ -77,10 +77,10 @@ import { ref } from "vue";
 
 const country = ref(null);
 const countries = [
-  "Austria", "Belgium", "Croatia", "Czechia", "Denmark", "Estonia",
-  "Finland", "France", "Germany", "Ireland", "Italy", "Latvia",
-  "Lithuania", "Netherlands", "Poland", "Portugal", "Spain", "Sweden",
-  "Ukraine", "United Kingdom",
+  "Австрія", "Бельгія", "Велика Британія", "Данія", "Естонія", "Ірландія",
+  "Іспанія", "Італія", "Латвія", "Литва", "Нідерланди", "Німеччина",
+  "Польща", "Португалія", "Україна", "Фінляндія", "Франція", "Хорватія",
+  "Чехія", "Швеція",
 ];
 </script>
 
@@ -88,8 +88,8 @@ const countries = [
   <orio-searchable-selector
     v-model="country"
     :options="countries"
-    label="Country"
-    placeholder="Select a country"
+    label="Країна"
+    placeholder="Оберіть країну"
   />
 </template>
 ```
@@ -122,8 +122,8 @@ const languageSearch = ref("");
     multiple
     field="id"
     option-name="name"
-    label="Languages"
-    placeholder="Select languages"
+    label="Мови"
+    placeholder="Оберіть мови"
   />
 </template>
 ```
@@ -145,7 +145,7 @@ SearchableSelector обгортає [Selector](/uk/components/selector) і ре�
 | Клавіша | Де | Дія |
 | ------- | -- | --- |
 | <kbd>Enter</kbd> / <kbd>Space</kbd> / <kbd>↓</kbd> / <kbd>↑</kbd> | Тригер | Відкрити список і сфокусувати поле пошуку. |
-| Будь-який друкований символ | Тригер | Відкрити список (якщо закритий), сфокусувати пошук і почати його з цього символу. |
+| Будь-який друкований символ, крім <kbd>Space</kbd>, без <kbd>Ctrl</kbd> / <kbd>⌘</kbd> / <kbd>Alt</kbd> | Тригер | Відкрити список (якщо закритий), сфокусувати пошук і почати його з цього символу. <kbd>Space</kbd> лише відкриває список, нічого не вводячи. |
 | <kbd>↓</kbd> / <kbd>↑</kbd> | Пошук | Перемістити підсвічування. |
 | <kbd>Enter</kbd> | Пошук | Вибрати підсвічену опцію. |
 | <kbd>Home</kbd> / <kbd>End</kbd> | Пошук | Порожній пошук: підсвітити першу / останню опцію. З текстом: перемістити курсор на початок / кінець (список не прокручується). |

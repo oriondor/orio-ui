@@ -3,6 +3,7 @@ import { computed, nextTick, ref, toRef, useSlots, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import type { SelectableOption, SelectProps } from "./Selector.vue";
 import { useOptionSearch } from "../utils/option-search";
+import { isImeComposing } from "../utils/keyboard";
 
 const props = withDefaults(defineProps<SelectProps>(), {
   field: "id",
@@ -36,13 +37,15 @@ const filteredOptions = useOptionSearch(
   props.optionName ?? "",
 );
 
-// #options-header is ours (the search field); #no-options keeps our default
+// #options-header is ours (the search field); #no-options keeps our default.
+// Read on every render: $slots is not reactive, a computed would cache the
+// first set and miss a consumer's v-if'd slot.
 const slots = useSlots();
-const forwardedSlotNames = computed(() =>
-  Object.keys(slots).filter(
+function forwardedSlotNames(): string[] {
+  return Object.keys(slots).filter(
     (name) => name !== "options-header" && name !== "no-options",
-  ),
-);
+  );
+}
 
 const selectorRef = ref<{ open: () => void } | null>(null);
 // mounted only while the list is open
@@ -59,7 +62,9 @@ watch(
 );
 
 function onSearchEscape(event: KeyboardEvent) {
-  if (!search.value) return; // Popover closes and refocuses the trigger
+  // the IME cancels its composition; otherwise an empty search lets the
+  // Popover close and refocus the trigger
+  if (!search.value || isImeComposing(event)) return;
   event.preventDefault();
   search.value = "";
 }
@@ -97,7 +102,7 @@ async function onTriggerKeydown(event: KeyboardEvent) {
     :options="filteredOptions"
     @keydown="onTriggerKeydown"
   >
-    <template v-for="name in forwardedSlotNames" #[name]="slotProps">
+    <template v-for="name in forwardedSlotNames()" #[name]="slotProps">
       <slot :name v-bind="slotProps ?? {}" />
     </template>
 

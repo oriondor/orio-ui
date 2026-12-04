@@ -15,6 +15,7 @@ import { useControlTokens } from "../composables/useControlSize";
 import { useListKeyboard } from "../composables/useListKeyboard";
 import { useI18n } from "vue-i18n";
 import { getFocusable } from "../utils/focusable";
+import { isImeComposing } from "../utils/keyboard";
 
 export type SelectableOption<T extends object = object> = string | T;
 
@@ -138,7 +139,7 @@ const selectorAttrs = computed(() => ({ getOptionKey, getOptionLabel }));
 
 const popoverRef = ref<{
   $el?: Element;
-  focusTrigger?: () => void;
+  focusTrigger?: (position?: "first" | "last") => void;
   toggle?: (force?: boolean | null) => void;
 } | null>(null);
 const addonRef = ref<HTMLElement | null>(null);
@@ -292,6 +293,7 @@ function onTriggerKeydown(
   toggle: (force?: boolean | null) => void,
   isOpen: boolean,
 ) {
+  if (isImeComposing(event)) return;
   popoverToggleRef.value = toggle;
   // Tab from the open trigger enters the addon, which the popover teleports
   // away from the trigger's tab order
@@ -359,7 +361,7 @@ function onContentKeydown(
   event: KeyboardEvent,
   toggle: (force?: boolean | null) => void,
 ) {
-  if (event.defaultPrevented) return;
+  if (event.defaultPrevented || isImeComposing(event)) return;
   const target = event.target as HTMLElement;
   if (event.key === "Tab") {
     const focusables = getContentFocusables();
@@ -367,9 +369,10 @@ function onContentKeydown(
       event.preventDefault();
       popoverRef.value?.focusTrigger?.();
     } else if (!event.shiftKey && target === focusables.at(-1)) {
-      // focus the trigger, then let the browser's Tab move on past it
+      // focus the trigger's last control (a custom trigger can hold several),
+      // then let the browser's Tab move on past it
       toggle(false);
-      popoverRef.value?.focusTrigger?.();
+      popoverRef.value?.focusTrigger?.("last");
     }
     return;
   }
@@ -534,6 +537,7 @@ function createTriggerToggle(
               v-for="(option, index) in options"
               :id="getOptionId(index)"
               :key="getOptionKey(option)"
+              :tabindex="-1"
               :selectable="multiple"
               :selected="isOptionSelected(option)"
               role="option"

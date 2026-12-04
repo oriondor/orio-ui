@@ -4,6 +4,7 @@ import { useI18n } from "vue-i18n";
 import type { SelectableOption, SelectProps } from "./Selector.vue";
 import type { TagProps } from "./Tag.vue";
 import { useOptionSearch } from "../utils/option-search";
+import { isImeComposing } from "../utils/keyboard";
 
 export interface TaggableSelectorProps extends Omit<SelectProps, "multiple"> {
   tagVariant?: TagProps["variant"];
@@ -63,7 +64,14 @@ function createOption() {
   search.value = "";
 }
 
-function onSearchEnter(isOpen: boolean, selectHighlighted: () => boolean) {
+function onSearchEnter(
+  event: KeyboardEvent,
+  isOpen: boolean,
+  selectHighlighted: () => boolean,
+) {
+  // Enter that commits an IME composition is the IME's
+  if (isImeComposing(event)) return;
+  event.preventDefault();
   if (isOpen && selectHighlighted()) return;
   // Enter only creates when the search matches nothing; otherwise it selects.
   if (!filteredOptions.value.length) createOption();
@@ -125,7 +133,7 @@ const selectorProps = computed(() => {
           :disabled="control.disabled"
           @click.stop="toggle(true)"
           @input="toggle(true)"
-          @keydown.enter.prevent="onSearchEnter(isOpen, selectHighlighted)"
+          @keydown.enter="onSearchEnter($event, isOpen, selectHighlighted)"
         />
         <orio-icon name="chevron-down" />
       </div>

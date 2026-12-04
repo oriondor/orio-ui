@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeAll, afterEach } from "vitest";
 import { mount, flushPromises, type VueWrapper } from "@vue/test-utils";
-import { h, nextTick } from "vue";
+import { defineComponent, h, nextTick, ref } from "vue";
 import SearchableSelector from "../../src/runtime/components/SearchableSelector.vue";
 import Selector from "../../src/runtime/components/Selector.vue";
 import Popover from "../../src/runtime/components/Popover.vue";
@@ -416,5 +416,52 @@ describe("SearchableSelector", () => {
     await type("zzzz");
     expect(document.querySelector(".custom-empty")).not.toBeNull();
     expect(document.querySelector(".empty-state-stub")).toBeNull();
+  });
+
+  it("R12: a consumer slot added later is forwarded", async () => {
+    const showLabel = ref(false);
+    const Parent = defineComponent({
+      setup: () => () =>
+        h(
+          SearchableSelector,
+          { options: fruits, modelValue: null },
+          showLabel.value
+            ? { "trigger-label": () => h("i", { class: "late-label" }, "Pick") }
+            : {},
+        ),
+    });
+    wrapper = mount(Parent, { attachTo: document.body, global: { stubs } });
+    expect(document.querySelector(".late-label")).toBeNull();
+    showLabel.value = true;
+    await settle();
+    expect(document.querySelector(".late-label")).not.toBeNull();
+  });
+
+  it("IME: composing Enter/arrows/Escape are left to the IME", async () => {
+    mountSearchable();
+    await openByClick();
+    await type("ban");
+    const input = searchInput()!;
+    const highlighted = () => input.getAttribute("aria-activedescendant");
+    const before = highlighted();
+    for (const key of ["ArrowDown", "Enter", "Escape"]) {
+      const event = press(input, key, { isComposing: true });
+      expect(event.defaultPrevented).toBe(false);
+    }
+    // Safari's committing Enter: isComposing false, keyCode 229
+    press(input, "Enter", { keyCode: 229 } as KeyboardEventInit);
+    await settle();
+    expect(highlighted()).toBe(before);
+    expect(wrapper!.props("modelValue")).toBeNull();
+    expect(searchInput()).not.toBeNull();
+    expect(searchInput()!.value).toBe("ban");
+  });
+
+  it("options are not Tab stops (multi-select rows)", async () => {
+    mountSearchable({ multiple: true, modelValue: [] });
+    await openByClick();
+    const rows = [...document.querySelectorAll('[role="option"]')];
+    expect(rows).toHaveLength(3);
+    rows.forEach((row) => expect(row.getAttribute("tabindex")).toBe("-1"));
   });
 });

@@ -38,3 +38,17 @@ describe("useOptionSearch", () => {
     expect(filtered.value).toEqual([{ text: "Pear" }]);
   });
 });
+
+describe("useOptionSearch with mixed options", () => {
+  it("searches strings directly and objects by optionName, keeping identity", () => {
+    const pear = { text: "Pear" };
+    const options = ref<SelectableOption[]>(["Apple", pear, "Peach"]);
+    const search = ref("");
+    const filtered = useOptionSearch(options, search, "text");
+    expect(filtered.value).toEqual(["Apple", pear, "Peach"]);
+    search.value = "pear";
+    // same (reactive) object the options hold, so selection identity holds
+    expect(filtered.value).toContain(options.value[1]);
+    expect(filtered.value).not.toContain("Apple");
+  });
+});

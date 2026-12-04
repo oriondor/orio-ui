@@ -77,6 +77,9 @@ is the default slot; the panel content is the `#content` slot.
   component with `v-if`.
 - **Exposed: `{ focusTrigger, toggle }`.** `toggle` is the same function the
   slots get (async; resolves after re-measuring). Selector's `open()` uses it.
+  `focusTrigger(position = "first")` focuses the trigger's first focusable;
+  `"last"` is for a forward Tab exit, so native Tab moves past the whole
+  trigger. Escape during IME composition does not close.
 
 ## Quick reference
 

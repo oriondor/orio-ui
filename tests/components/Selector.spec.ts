@@ -551,7 +551,8 @@ describe("Selector", () => {
       const event = press(wrapper.get("button.last").element, "Tab");
       expect(event.defaultPrevented).toBe(false);
       expect(toggleSpy).toHaveBeenCalledWith(false);
-      expect(focusTriggerSpy).toHaveBeenCalledTimes(1);
+      // the trigger's last control, so native Tab leaves the whole widget
+      expect(focusTriggerSpy).toHaveBeenCalledExactlyOnceWith("last");
       wrapper.unmount();
     });
 
