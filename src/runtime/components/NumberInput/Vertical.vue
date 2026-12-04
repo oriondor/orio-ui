@@ -61,8 +61,9 @@ const { pressAndHold, stop } = usePressAndHold();
     left: auto;
   }
 
+  // compact square tile: icon + px on every side, two fit the field height
   :deep(.controls button) {
-    padding-block: 0;
+    padding: var(--control-px);
   }
 
   :deep(.slot-wrapper) {

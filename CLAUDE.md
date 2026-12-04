@@ -66,6 +66,7 @@ from the frontmatter of those docs; do not edit by hand.
 - `Badge.vue` — small status pill or dot indicator; optionally positioned in the top-right corner of a wrapped element. **Read the agent doc first.**
 - `Banner.vue` — page-level notice strip with danger/alert/success/info variants; default slot for content. **Read the agent doc first.**
 - `Button.vue` — primary action button with variants, loading, icon slots, auto icon-only sizing, and `to` for link rendering. **Read the agent doc first.**
+- `ButtonGroup.vue` — lays out buttons in a row or column with align, `block` fill, wrap, and `stackBelow` auto-stacking. **Read the agent doc first.**
 - `EmptyState.vue` — centered empty-list placeholder with optional icon, title, description, and action slot. **Read the agent doc first.**
 - `Icon.vue` — SVG icon renderer that pulls from `utils/icon-registry` and renders via v-html. **Read the agent doc first.**
 - `LoadingSpinner.vue` — thin wrapper that renders the bundled `loading-loop` icon; no props.

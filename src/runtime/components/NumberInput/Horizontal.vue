@@ -67,6 +67,12 @@ const { pressAndHold, stop } = usePressAndHold();
     container-type: size;
   }
 
+  // compact square tile: icon + px on every side (not the text-height
+  // icon-only default), so the margin below can derive it
+  :deep(.controls button) {
+    padding: var(--control-px);
+  }
+
   // centred on the whole field; side gap equals the top/bottom gap
   :deep(.controls > .control) {
     // tile = icon + horizontal padding (the Button's own tokens)
