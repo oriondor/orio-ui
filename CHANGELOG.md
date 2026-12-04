@@ -7,11 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.41.0](https://github.com/oriondor/orio-ui/compare/v1.40.0...v1.41.0) (2026-12-04)
 
+feat: add orio-searchable-selector with in-dropdown fuzzy search
 
-### Features
-
-* add orio-searchable-selector with in-dropdown fuzzy search ([#213](https://github.com/oriondor/orio-ui/issues/213)) ([3d8c14f](https://github.com/oriondor/orio-ui/commit/3d8c14fdf880dda9b3f15f7adf594919d1c4f244))
-
+- Adds `<orio-searchable-selector>`, a wrapper around `orio-selector`. The search field appears in the dropdown, and the trigger keeps showing the selection.
+- Supports single and multi-select, `v-model:search`, and forwarded Selector slots (except its own options-header and no-options slots).
+- Focuses the search field on open. The search clears on close.
+- Escape clears a nonempty search. If the search is empty, Selector handles Escape.
+- Typing a printable character on the trigger opens the dropdown with that character as the search.
+- The search field uses combobox semantics and `aria-activedescendant`.
+- Adds a localized empty state in English and Ukrainian.
+- Selector adds an `open()` method, an `#options-header` slot, stable option IDs, an exposed `listboxId` and `activeOptionId`, a height lock while open, and focus-out closing.
+- Selector adds Home/End handling for text fields and focus handoffs for custom triggers and addons.
+- Popover exposes `toggle` alongside `focusTrigger`.
+- `useListKeyboard.reset()` centers the highlighted row in its scroll container.
+- Fuzzy option search moves into `useOptionSearch`, shared by TaggableSelector and SearchableSelector.
+- TaggableSelector Home/End and Tab behavior changes. Its object search no longer passes the Fuse threshold of `0.3`.
+- Adds English and Ukrainian docs and agent reference updates.
+- Known limitation: after filtering, the highlight goes to the first selected match, not the best match. In multi-select, Enter can unselect that option.
+- Browser testing covers Chrome on macOS only. Safari, Firefox, Windows/Linux key mapping, screen readers, and mobile keyboards are untested.
 ## [1.40.0](https://github.com/oriondor/orio-ui/compare/v1.39.0...v1.40.0) (2026-11-26)
 
 feat(tabs): add orio-tabs component
