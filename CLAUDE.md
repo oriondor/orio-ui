@@ -109,6 +109,7 @@ from the frontmatter of those docs; do not edit by hand.
 - `useToast` — shared toast queue with per-toast position, target, timeout and actions; the module mounts the host that draws it. **Read the agent doc first.**
 - `useUrlSync` — bidirectional sync between a reactive object and URL query params; SSR-safe initial read, client-only writes. **Read the agent doc first.**
 - `useValidation` — declarative rule-based form validation with reactive errors keyed by field id and auto scroll-to-first-error. **Read the agent doc first.**
+- `useVisualViewport` — reactive `window.visualViewport` height/width/offsetTop/offsetLeft (undefined when unsupported or inactive), per caller, `active` gate. **Read the agent doc first.**
 <!-- routing:end -->
 
 ## Using the library

@@ -61,8 +61,8 @@ invariants: true
   `smooth-resize.client` plugin / docs theme) animates `.modal` height
   (WAAPI, 250 ms, skipped under reduced motion; not tied to `duration`)
   when its first child `.modal-inner` resizes. Keep `.modal-inner` the
-  first child. It owns the flex column + `max-height: 90vh`; `.modal` has
-  no max-height. `.modal-content` has `scrollbar-gutter: stable`.
+  first child. It owns the flex column + `max-height` (90% of the visible
+  height); `.modal` has no max-height. `.modal-content` has `scrollbar-gutter: stable`.
 - **`presentation`** (`dialog` default | `sheet` | `auto`). `auto` = sheet
   below Tailwind `sm` (640px) via `useBreakpoints(breakpointsTailwind)`,
   resolved when opening and kept until the modal has left (resize while
@@ -75,9 +75,23 @@ invariants: true
   `.modal-inner` gets `env(safe-area-inset-bottom)` padding (needs
   `viewport-fit=cover`). Focus trap, Esc, scroll lock, return focus are
   unchanged.
+- **Fits the visual viewport (on-screen keyboard).** While `visible`,
+  `useVisualViewport({ active: visible })` writes
+  `--orio-visual-viewport-height` / `--orio-visual-viewport-offset-top` /
+  `--orio-visual-viewport-bottom-gap` (layout bottom − visible bottom, px)
+  inline on `.overlay`. The overlay stays `inset: 0` so the tint covers the
+  whole screen (iOS 26 shows page content through its floating toolbar below
+  the visible area); its block padding = offset-top / bottom-gap, so a dialog
+  centres in the visible area, and the sheet's `inset-block-end` = bottom-gap
+  docks it on the keyboard's top edge. A panel-mode Popover's backdrop inside
+  the dialog covers the same full overlay. Caps derive from the same var: dialog
+  `.modal-inner` `max-height: calc(var(--orio-visual-viewport-height, 100vh) * 0.9)`,
+  sheet `calc(var(--orio-visual-viewport-height, 100dvh) * 0.9)`. No
+  `visualViewport` (SSR, old browser) → vars unset → 90vh / 90dvh as before.
+  Per instance, no global state. See `agents/composables/useVisualViewport.md`.
 - **Tokens:** `--modal-min-inline-size` (380px), `--modal-max-inline-size`
-  (90vw), both capped at `100% - 2rem`; `--modal-max-block-size` (90dvh,
-  sheet); `--modal-radius` (dialog corners, sheet top corners).
+  (90vw), both capped at `100% - 2rem`; `--modal-max-block-size` (sheet; default
+  90% of the visible height, a set value replaces the keyboard-aware cap); `--modal-radius` (dialog corners, sheet top corners).
 - Close button label comes from i18n `modal.close`.
 - **Footer is a wrapping flex row** (`gap: 0.5rem`) with a local
   `--control-margin: 0`; header pads itself (75px tall) with the same local
