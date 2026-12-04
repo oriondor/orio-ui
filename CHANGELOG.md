@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.41.0](https://github.com/oriondor/orio-ui/compare/v1.40.0...v1.41.0) (2026-12-04)
+
+
+### Features
+
+* add orio-searchable-selector with in-dropdown fuzzy search ([#213](https://github.com/oriondor/orio-ui/issues/213)) ([3d8c14f](https://github.com/oriondor/orio-ui/commit/3d8c14fdf880dda9b3f15f7adf594919d1c4f244))
+
 ## [1.40.0](https://github.com/oriondor/orio-ui/compare/v1.39.0...v1.40.0) (2026-11-26)
 
 feat(tabs): add orio-tabs component
