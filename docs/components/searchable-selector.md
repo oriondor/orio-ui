@@ -137,7 +137,7 @@ Single-select closes on a pick. Multi-select stays open and keeps the search, so
 While the list is open its height is locked to the height it opened with, so filtering does not shrink the popover (no jump when it is flipped above the trigger).
 
 ::: tip Mobile keyboards
-A click or tap opens the list with focus left on the trigger, so phones do not pop the on-screen keyboard over the list; tapping the search field focuses it as usual. Pass `autofocus` to focus the search on every open (the old behaviour). Opening from the keyboard (or by typing on the trigger) always focuses the search. For short lists that need no search, use a plain [Selector](/components/selector).
+A click or tap opens the list with focus left on the trigger, so phones do not pop the on-screen keyboard over the list; tapping the search field focuses it as usual. Pass `autofocus` to focus the search on every open (the old behaviour). Opening from the keyboard (or by typing on the trigger) always focuses the search. Below 640px the list opens as a full-width panel resting on the keyboard, so the search and the first rows stay visible while you type. For short lists that need no search, use a plain [Selector](/components/selector).
 :::
 
 ## Keyboard
@@ -170,6 +170,7 @@ Same props as [Selector](/components/selector).
 | `size`        | `'xs'…'xl'`          | inherited    | Control size (passed through to ControlElement).                              |
 | `disabled`    | `boolean`            | `false`      | Disables the trigger: no open, no type-ahead.                                 |
 | `autofocus`   | `boolean`            | `false`      | Focus the search when the list opens by click / tap. Keyboard opens and type-ahead always focus it. |
+| `presentation` | `'anchored' \| 'panel' \| 'auto'` | `'auto'` | Below 640px the list is a full-width panel on top of the on-screen keyboard: search on top, list below. `'anchored'` keeps the dropdown at the trigger (see [Selector](/components/selector)). |
 
 ## Models
 

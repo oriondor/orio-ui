@@ -65,7 +65,12 @@ keyboard are Selector's.
 
 - **Height is locked while open.** Selector locks `.selector-content`
   `min-height` to its size at open (because `#options-header` is present),
-  so filtering does not shrink the popover. Reset on close.
+  so filtering does not shrink the popover. Reset on close. The lock is
+  capped by the popover's room, so the keyboard shrinking the visible area
+  shrinks the panel (list scrolls).
+- **Phones get a panel, not a dropdown.** `presentation` (Selector's,
+  default `"auto"`) is forwarded: below 640px a full-width panel resting
+  on the keyboard, search on top. Pass `presentation="anchored"` to opt out.
 - **No server/async search, no debounce, no match highlighting.** For
   remote filtering, use `<orio-selector>` with your own `#options-header`
   input and pass the fetched list to `:options`.

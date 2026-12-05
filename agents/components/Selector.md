@@ -23,18 +23,31 @@ combine with `useFuzzySearch` and slot `#options-addon`. Generic over
   uniqueness key, and **`optionName`** to the display label key. Without
   `optionName`, objects render as `JSON.stringify(option)` — visible bug.
 - **v-model is required.** Type: `SelectableOption | SelectableOption[] |
-  null | undefined`. Single-select binds the option (or its primitive);
+null | undefined`. Single-select binds the option (or its primitive);
   multi-select binds an array.
 - **`multiple: true` mutates the bound array in place** via
   `modelValue.value.splice(...)` / `modelValue.value.push(...)`. The bound
   ref must be a writable array — a deep `readonly` v-model blocks those
   mutations: Vue warns in dev (`Set operation on key … failed: target is
-  readonly`) and fails silently in prod, so the selection won't update.
+readonly`) and fails silently in prod, so the selection won't update.
 - **Single-select closes the popover on choice**; multi-select keeps it
   open. Wire your own close on multi-select via the `option` slot
   `toggle` prop if needed.
 - **Built on `<orio-popover>` with `position="bottom-right"` offset 5**.
   Same teleport/scroll/auto-flip caveats apply.
+- **`presentation` (default `"auto"`) is forwarded to the Popover.** Below
+  640px (resolved on open) the list is a full-width panel resting on the
+  visible bottom (the keyboard top), max 60% of the visible height; the
+  panel look (top corners, no bottom border, safe-area padding) is a
+  `:global(.popover[data-presentation="panel"] > .selector-content)` rule.
+  `"anchored"` opts out. TaggableSelector pins `"anchored"` (prop omitted
+  from its type).
+- **`.selector-content` caps itself by `--orio-popover-max-height`**
+  (`--selector-max-height` = it minus the 0.25rem margin): `max-height:
+min(20rem, …)` and the header height lock is `min(--selector-height-lock,
+…)`. The lock is an inline CSS variable, not `min-height`, because
+  `min-height` beats `max-height`: a literal lock would push the panel
+  behind the iOS keyboard (T4).
 - **Built on `<orio-list-item>` rows** with `role="option"` and
   `aria-selected`. Listbox itself has `role="listbox"` and
   `aria-multiselectable` when `multiple` is set.
@@ -84,8 +97,8 @@ combine with `useFuzzySearch` and slot `#options-addon`. Generic over
 ## Slots
 
 - `#trigger` — replaces the entire button. Receives `{ toggle, control,
-  isOpen, listboxId, triggerKeydown, selectHighlighted, getOptionKey,
-  getOptionLabel, attrs }`. `listboxId` is the unique (`useId`) id set on the
+isOpen, listboxId, triggerKeydown, selectHighlighted, getOptionKey,
+getOptionLabel, attrs }`. `listboxId` is the unique (`useId`) id set on the
   `ul[role=listbox]`; put it on a custom combobox's `aria-controls`.
   Wire `triggerKeydown` onto your element's `@keydown` to reuse the roving
   list navigation (arrows/Home/End/Enter/Escape); it skips typing keys when
@@ -99,13 +112,13 @@ combine with `useFuzzySearch` and slot `#options-addon`. Generic over
   state) resets the roving highlight to the selected/first item, so a custom
   trigger just opens and never manages the highlight. `selectHighlighted()`
   toggles the currently highlighted option (returns `false` if none).
-- `#trigger-content` — replaces the *inside* of the default button.
+- `#trigger-content` — replaces the _inside_ of the default button.
   Receives `{ toggle, getOptionKey, getOptionLabel, attrs }`. Use to
   customize the label/chevron without rebuilding the button shell.
 - `#trigger-label` — replaces only the label text. Receives same props.
   Use to render tags for multi-select instead of "N selected".
 - `#option` — replaces each row's content. Receives `{ option, toggle,
-  selected, getOptionKey, getOptionLabel }`.
+selected, getOptionKey, getOptionLabel }`.
 - `#no-options` — replaces the default `<orio-empty-state>` when
   `options.length === 0`.
 - `#options-header` — content rendered **before** the list inside
@@ -171,7 +184,7 @@ combine with `useFuzzySearch` and slot `#options-addon`. Generic over
 - **`placeholder` falls back to `t("selector.placeholder")`**. Pass an
   explicit `placeholder` to override per-instance; do not assume English.
 - **`controlProps` strip is exhaustive** — `options`, `multiple`,
-  `field`, `optionName`, `placeholder` never reach the ControlElement
+  `field`, `optionName`, `placeholder`, `presentation` never reach the ControlElement
   wrapper. Adding new selector-specific props requires adding them to the
   strip list.
 - **Trigger is a `<button>`**, not a real `<select>`. Form serialization
@@ -182,7 +195,10 @@ combine with `useFuzzySearch` and slot `#options-addon`. Generic over
 
 ```vue
 <script setup lang="ts">
-interface Country { id: string; name: string }
+interface Country {
+  id: string;
+  name: string;
+}
 const countries: Country[] = [
   { id: "uk", name: "United Kingdom" },
   { id: "fi", name: "Finland" },
@@ -213,35 +229,74 @@ template ref on the trigger).
 
 ```vue
 <template>
-<orio-selector v-model="selectedTags" :options="tagItems" multiple field="id" option-name="label" placeholder="Select tags" aria-label="Select tags">
-  <template #trigger="{ toggle, control, attrs, isOpen, listboxId, triggerKeydown, getOptionKey, getOptionLabel }">
-    <div ref="tagsTrigger" v-bind="{ ...attrs, ...control }" class="demo-tags-trigger" role="combobox" :tabindex="control.disabled ? undefined : (control.tabindex ?? 0)" :aria-disabled="control.disabled || undefined" aria-haspopup="listbox" :aria-expanded="isOpen" :aria-controls="listboxId" @click="!control.disabled && toggle()" @keydown="!control.disabled && triggerKeydown($event)">
-      <span v-if="!selectedTags.length" class="demo-tags-placeholder">{{ getOptionLabel(undefined) }}</span>
-      <orio-tag v-for="tag in selectedTags" :key="getOptionKey(tag)" :text="getOptionLabel(tag)" :removable="!control.disabled" @remove="removeTag(tag)" />
-      <orio-icon name="chevron-down" class="demo-tags-chevron" />
-    </div>
-  </template>
-</orio-selector>
+  <orio-selector
+    v-model="selectedTags"
+    :options="tagItems"
+    multiple
+    field="id"
+    option-name="label"
+    placeholder="Select tags"
+    aria-label="Select tags"
+  >
+    <template
+      #trigger="{
+        toggle,
+        control,
+        attrs,
+        isOpen,
+        listboxId,
+        triggerKeydown,
+        getOptionKey,
+        getOptionLabel,
+      }"
+    >
+      <div
+        ref="tagsTrigger"
+        v-bind="{ ...attrs, ...control }"
+        class="demo-tags-trigger"
+        role="combobox"
+        :tabindex="control.disabled ? undefined : (control.tabindex ?? 0)"
+        :aria-disabled="control.disabled || undefined"
+        aria-haspopup="listbox"
+        :aria-expanded="isOpen"
+        :aria-controls="listboxId"
+        @click="!control.disabled && toggle()"
+        @keydown="!control.disabled && triggerKeydown($event)"
+      >
+        <span v-if="!selectedTags.length" class="demo-tags-placeholder">{{
+          getOptionLabel(undefined)
+        }}</span>
+        <orio-tag
+          v-for="tag in selectedTags"
+          :key="getOptionKey(tag)"
+          :text="getOptionLabel(tag)"
+          :removable="!control.disabled"
+          @remove="removeTag(tag)"
+        />
+        <orio-icon name="chevron-down" class="demo-tags-chevron" />
+      </div>
+    </template>
+  </orio-selector>
 </template>
 
 <script setup>
-import { nextTick, ref } from 'vue'
+import { nextTick, ref } from "vue";
 const tagItems = [
-  { id: 1, label: 'Urgent' },
-  { id: 2, label: 'Billing' },
-  { id: 3, label: 'Bug' },
-  { id: 4, label: 'Feature' },
-  { id: 5, label: 'Docs' }
-]
-const selectedTags = ref([])
-const tagsTrigger = ref(null)
+  { id: 1, label: "Urgent" },
+  { id: 2, label: "Billing" },
+  { id: 3, label: "Bug" },
+  { id: 4, label: "Feature" },
+  { id: 5, label: "Docs" },
+];
+const selectedTags = ref([]);
+const tagsTrigger = ref(null);
 async function removeTag(tag) {
-  const index = selectedTags.value.findIndex((item) => item.id === tag.id)
-  selectedTags.value = selectedTags.value.filter((item) => item.id !== tag.id)
-  await nextTick()
-  const buttons = tagsTrigger.value.querySelectorAll('button')
-  const next = buttons[index] ?? buttons[index - 1] ?? tagsTrigger.value
-  next.focus()
+  const index = selectedTags.value.findIndex((item) => item.id === tag.id);
+  selectedTags.value = selectedTags.value.filter((item) => item.id !== tag.id);
+  await nextTick();
+  const buttons = tagsTrigger.value.querySelectorAll("button");
+  const next = buttons[index] ?? buttons[index - 1] ?? tagsTrigger.value;
+  next.focus();
 }
 </script>
 ```

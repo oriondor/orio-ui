@@ -26,18 +26,19 @@ is the default slot; the panel content is the `#content` slot.
 - **`toggle(force?)`** — `toggle(true)` forces open, `toggle(false)` forces
   close, `toggle()` flips. While `disabled` is true, all three are no-ops.
 - **`position` syntax is `main-sub`, not "diagonal".** `top-left` means
-  *above the trigger* with the panel's **right edge** aligned to the
+  _above the trigger_ with the panel's **right edge** aligned to the
   trigger's right edge — NOT "above and to the left of the trigger".
-  `left-top` means *left of the trigger* with **top** edges aligned.
+  `left-top` means _left of the trigger_ with **top** edges aligned.
   Single-word values (`"top"`, `"left"`, …) center on the cross axis.
 - **Placement auto-flips.** If the requested position doesn't fit in the
   viewport, the component tries the opposite-main, then center variants,
-  then perpendicular axes — first fit wins. `currentPosition` is the
+  then perpendicular axes — first fit wins. None fits → the requested
+  side or its opposite, whichever has more room. `currentPosition` is the
   resolved value. No way to disable the fallback. The final `top`/`left`
   is then clamped 8px inside the viewport, so a panel near an edge
   slides over instead of going off-screen.
 - **Bounds are the visible area.** While open, `useVisualViewport({ active:
-  showPopover })` supplies the on-screen area; flip space and clamp use
+showPopover })` supplies the on-screen area; flip space and clamp use
   `offsetTop … offsetTop + height` (likewise left/width), in the same
   layout-viewport space as `getBoundingClientRect`. So the iOS keyboard
   counts as "no room" and an iOS pan moves the bounds. Without
@@ -46,8 +47,9 @@ is the default slot; the panel content is the `#content` slot.
 - **`position: fixed` origin is measured, not assumed.** Inside a modal
   the panel's containing block is the overlay (`backdrop-filter`, top at
   the visual viewport's `offsetTop`) or the `.modal` mid-morph
-  (`transform`). Each measure appends a bare fixed probe to the panel's
-  parent, reads its rect and subtracts that origin from `top`/`left`. The wrapper also has
+  (`transform`). Each measure appends a bare fixed probe (`top:0;bottom:0`) to the
+  panel's parent, reads its rect and subtracts that origin from
+  `top`/`left` (panel mode: `bottom` from the probe's bottom). The wrapper also has
   `max-width: calc(100% - 16px)`; content wider than that must be able
   to shrink (Calendar/MonthCalendar use `max-width: 100%`).
 - **`offset` is gap in px between trigger and panel.** Default `10`.
@@ -58,7 +60,7 @@ is the default slot; the panel content is the `#content` slot.
   `useElementBounding` also trigger reposition, as does any capture-phase
   `transitionend` (a parent modal's open morph settles the position), and
   any `visualViewport` resize/scroll (iOS keyboard and pans fire no window
-  events). Scrolls and transitions whose target is *inside* the panel
+  events). Scrolls and transitions whose target is _inside_ the panel
   (row hover backgrounds) are skipped: they can't move the trigger.
 - **A redraw never hides or detaches the panel.** iOS cancels an
   in-flight touch scroll (momentum included) whose target goes hidden in
@@ -69,8 +71,35 @@ is the default slot; the panel content is the `#content` slot.
   (`button`, `a[href]`, `input`, `[tabindex]` not `-1`). No focus
   trap and no move-focus-in on open.
 - **No visual chrome.** The wrapper is `background: transparent; border: 0;
-  position: fixed; z-index: 999999`. The `#content` slot must render its
+position: fixed; z-index: 999999`. The `#content` slot must render its
   own surface (card, panel, menu).
+- **Height cap: `--orio-popover-max-height`** on the wrapper = room on the
+  chosen side (`side − offset − 8`, never more than visible height − 16;
+  left/right mains get visible height − 16). Opt-in: the content must cap
+  itself with it (Selector does) — the wrapper has no `max-height` or
+  overflow (that would clip content shadows). Flip fits use the last
+  _uncapped_ height (a capped panel measures as its cap), so after the
+  keyboard closes it flips back to where it fits whole. Rects reset on
+  close; a reopen measures uncapped.
+- **Panel backdrop:** `panel` mode also renders `.popover-backdrop` (sibling of
+  the panel in the teleport target, `aria-hidden`, fixed `inset: 0`, Modal's
+  tint + 6px blur, z-index just under the panel, fades in/out only without
+  reduced motion). A tap on it is outside the panel, so `onClickOutside`
+  closes. Inside a Modal it covers the overlay, which already sits on the
+  visible area.
+- **`presentation`: `"anchored"` (default) | `"panel"` | `"auto"`.** Auto =
+  panel below 640px (`useBreakpoints(breakpointsTailwind).smaller("sm")`),
+  resolved in `toggle` on open and kept until closed (rotate keeps it).
+  Panel: `left` / `width` = visible area, `bottom` = containing-block
+  bottom − visible bottom (no dependence on its own height, so it rides the
+  keyboard without a measure), `--orio-popover-max-height` = 60% of the
+  visible height, `--orio-popover-safe-area-bottom` = `env(safe-area-inset-bottom, 0px)`
+  unless the visible bottom is above the layout bottom (keyboard up) →
+  `0px`. Wrapper gets `data-presentation`; content styles itself for the
+  panel via `.popover[data-presentation="panel"] > …`. Enter/leave slides
+  (`translate: 0 100%`) only under `prefers-reduced-motion:
+no-preference`. Teleport target, click-outside, Escape, `focusTrigger`
+  unchanged — in a Modal the panel stays in the dialog.
 
 ## Gotchas
 
@@ -111,8 +140,22 @@ is the default slot; the panel content is the `#content` slot.
 
     <template #content="{ toggle }">
       <div class="menu-panel">
-        <button @click="onEdit(); toggle(false)">Edit</button>
-        <button @click="onDelete(); toggle(false)">Delete</button>
+        <button
+          @click="
+            onEdit();
+            toggle(false);
+          "
+        >
+          Edit
+        </button>
+        <button
+          @click="
+            onDelete();
+            toggle(false);
+          "
+        >
+          Delete
+        </button>
       </div>
     </template>
   </orio-popover>

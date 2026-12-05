@@ -55,6 +55,16 @@ describe("TaggableSelector", () => {
     Element.prototype.scrollIntoView = vi.fn();
   });
 
+  it("T5: stays anchored on phones (its search sits in the trigger)", () => {
+    const wrapper = mount(TaggableSelector, {
+      props: { options: objectOptions, modelValue: [], optionName: "name" },
+      global: globalOptions,
+    });
+    expect(wrapper.findComponent(PopoverStub).attributes("presentation")).toBe(
+      "anchored",
+    );
+  });
+
   it("renders chips using field/optionName for arbitrary option shapes", () => {
     const wrapper = mount(TaggableSelector, {
       props: {

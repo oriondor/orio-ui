@@ -11,6 +11,7 @@ import {
   watch,
 } from "vue";
 import type { ControlProps } from "./ControlElement.vue";
+import type { PopoverPresentation } from "./Popover.vue";
 import { useControlTokens } from "../composables/useControlSize";
 import { useListKeyboard } from "../composables/useListKeyboard";
 import { useI18n } from "vue-i18n";
@@ -25,6 +26,8 @@ export interface SelectProps extends ControlProps {
   field?: string;
   optionName?: string;
   placeholder?: string;
+  /** `auto` = a full-width panel above the keyboard below 640px, else anchored */
+  presentation?: PopoverPresentation;
 }
 
 const { t } = useI18n();
@@ -32,6 +35,7 @@ const listboxId = useId();
 
 const props = withDefaults(defineProps<SelectProps>(), {
   field: "id",
+  presentation: "auto",
 });
 
 const { field, optionName } = toRefs(props);
@@ -120,6 +124,7 @@ const controlProps = computed(() => {
     field: _field,
     optionName: _optionName,
     placeholder: _placeholder,
+    presentation: _presentation,
     ...rest
   } = props;
   return rest;
@@ -198,6 +203,7 @@ function getContentFocusables(): HTMLElement[] {
 // With a header (e.g. a search field) filtering shrinks the list; keep the
 // height it opened with so a popover flipped above the trigger does not jump.
 // The list itself is the scroller, so header and addon stay outside it.
+// A variable, so the stylesheet can cap the lock by the popover's room.
 const slots = useSlots();
 const contentLockStyle = ref<Record<string, string>>({});
 watch(
@@ -205,7 +211,9 @@ watch(
   (content) => {
     contentLockStyle.value = {};
     if (!content || !slots["options-header"]) return;
-    contentLockStyle.value = { minHeight: `${content.offsetHeight}px` };
+    contentLockStyle.value = {
+      "--selector-height-lock": `${content.offsetHeight}px`,
+    };
   },
   { flush: "post" },
 );
@@ -445,6 +453,7 @@ function createTriggerToggle(
       ref="popoverRef"
       position="bottom-right"
       :offset="5"
+      :presentation
       @focusout="closeOnFocusLeave"
     >
       <template #default="{ toggle, isOpen }">
@@ -616,8 +625,12 @@ function createTriggerToggle(
 }
 
 .selector-content {
+  // Popover's room for the panel minus the margin above: with the keyboard up
+  // the list scrolls instead of running behind it, the height lock included
+  --selector-max-height: calc(var(--orio-popover-max-height, 100vh) - 0.25rem);
   min-width: 15rem;
-  max-height: 20rem;
+  max-height: min(20rem, var(--selector-max-height));
+  min-height: min(var(--selector-height-lock, 0px), var(--selector-max-height));
   overflow: auto;
   // the list scrolls on its own; header and addon stay pinned around it
   display: flex;
@@ -650,6 +663,19 @@ function createTriggerToggle(
       }
     }
   }
+}
+
+// phone panel (Popover `presentation="panel"`): a sheet resting on the
+// keyboard, search on top, list below; the popover sets width and bottom
+:global(.popover[data-presentation="panel"] > .selector-content) {
+  --selector-max-height: var(--orio-popover-max-height, 60vh);
+  min-width: 0;
+  max-height: var(--selector-max-height);
+  margin-top: 0;
+  border-bottom: 0;
+  border-radius: var(--border-radius-lg) var(--border-radius-lg) 0 0;
+  padding-bottom: var(--orio-popover-safe-area-bottom, 0px);
+  box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.08);
 }
 
 .trigger-content {

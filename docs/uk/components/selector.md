@@ -471,6 +471,7 @@ const users = [
 | `field` | `string` | `'id'` | Ключове поле для опцій-об'єктів (унікальний ідентифікатор) |
 | `optionName` | `string` | `undefined` | Поле для показу в опціях-об'єктах |
 | `placeholder` | `string` | `'Select an option'` | Текст-заповнювач |
+| `presentation` | `'anchored' \| 'panel' \| 'auto'` | `'auto'` | Нижче 640px (`auto`) список відкривається панеллю на всю ширину над екранною клавіатурою, не вищою за 60% видимої висоти. `'anchored'` лишає список біля тригера на будь-якому екрані. Див. [Popover](/uk/components/popover) |
 
 ## Події
 

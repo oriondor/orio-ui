@@ -90,6 +90,19 @@ describe("SearchableSelector", () => {
     wrapper = undefined;
   });
 
+  it("T5: the list opens as a phone panel by default (auto); consumers can override", async () => {
+    mountSearchable();
+    expect(wrapper!.findComponent(Popover).props("presentation")).toBe("auto");
+    // a prop for the popover, not an attribute on the trigger
+    expect(trigger().hasAttribute("presentation")).toBe(false);
+    wrapper!.unmount();
+
+    mountSearchable({ presentation: "anchored" });
+    expect(wrapper!.findComponent(Popover).props("presentation")).toBe(
+      "anchored",
+    );
+  });
+
   it("E2: click open with autofocus focuses the search input", async () => {
     mountSearchable({ autofocus: true });
     expect(searchInput()).toBeNull();
