@@ -36,7 +36,34 @@ function handleClick() {
     <orio-button icon="edit" @click="handleClick">Edit</orio-button>
     <orio-button icon="plus" @click="handleClick">Add</orio-button>
     <orio-button icon="check" variant="secondary">Done</orio-button>
-    <orio-button icon="calendar" variant="subdued" />
+    <orio-button icon="calendar" variant="subdued" aria-label="Calendar" />
+  </div>
+</div>
+
+## Sizes
+
+`size` (`xs`–`xl`, default `md`) scales padding, font and icon. An icon-only button is square and exactly as tall as a text button of the same size.
+
+<div class="demo-container">
+  <div class="demo-row">
+    <orio-button size="xs" icon="edit">Edit</orio-button>
+    <orio-button size="xs" icon="edit" variant="secondary" aria-label="Edit" />
+  </div>
+  <div class="demo-row">
+    <orio-button size="sm" icon="edit">Edit</orio-button>
+    <orio-button size="sm" icon="edit" variant="secondary" aria-label="Edit" />
+  </div>
+  <div class="demo-row">
+    <orio-button size="md" icon="edit">Edit</orio-button>
+    <orio-button size="md" icon="edit" variant="secondary" aria-label="Edit" />
+  </div>
+  <div class="demo-row">
+    <orio-button size="lg" icon="edit">Edit</orio-button>
+    <orio-button size="lg" icon="edit" variant="secondary" aria-label="Edit" />
+  </div>
+  <div class="demo-row">
+    <orio-button size="xl" icon="edit">Edit</orio-button>
+    <orio-button size="xl" icon="edit" variant="secondary" aria-label="Edit" />
   </div>
 </div>
 

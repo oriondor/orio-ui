@@ -84,6 +84,7 @@ not edit by hand.
 - **badge, small status pill, notification dot, count indicator, corner badge** → `Badge.vue` (read the agent doc first)
 - **banner, page-level notice, alert strip, inline notification, info bar** → `Banner.vue` (read the agent doc first)
 - **button, primary action, CTA, icon button, action button, link button** → `Button.vue` (read the agent doc first)
+- **button group, button bar, action row, dialog footer buttons, toolbar group, stacked buttons on mobile** → `ButtonGroup.vue` (read the agent doc first)
 - **empty state, no-results placeholder, blank slate, empty list** → `EmptyState.vue` (read the agent doc first)
 - **icon, SVG renderer, glyph, symbol** → `Icon.vue` (read the agent doc first)
 - **spinner, loading indicator, loading icon, busy indicator** → `LoadingSpinner.vue`

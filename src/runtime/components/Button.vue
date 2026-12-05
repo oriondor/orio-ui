@@ -115,10 +115,12 @@ function onMouseleave(event: MouseEvent) {
   gap: var(--control-gap);
   user-select: none;
 
+  /* Same height as a text button of the same size: a text button is one line box (1lh) plus py and border, so icon-only gets a 1lh × 1lh cell (or the icon, if bigger) and py on every side. Square at natural width; stretched (block group, stacked) it widens but keeps that height. */
   &.icon-only {
-    // padding: 0;
-    line-height: 0;
-    aspect-ratio: 1;
+    display: inline-grid;
+    place-items: center;
+    grid-template: minmax(1lh, auto) / minmax(1lh, auto);
+    padding: var(--control-py);
   }
 
   &.pill {

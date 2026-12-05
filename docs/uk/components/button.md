@@ -36,7 +36,34 @@ function handleClick() {
     <orio-button icon="edit" @click="handleClick">Редагувати</orio-button>
     <orio-button icon="plus" @click="handleClick">Додати</orio-button>
     <orio-button icon="check" variant="secondary">Готово</orio-button>
-    <orio-button icon="calendar" variant="subdued" />
+    <orio-button icon="calendar" variant="subdued" aria-label="Календар" />
+  </div>
+</div>
+
+## Розміри {#sizes}
+
+`size` (`xs`–`xl`, за замовчуванням `md`) масштабує відступи, шрифт та іконку. Кнопка лише з іконкою квадратна і точно такої ж висоти, як текстова кнопка того ж розміру.
+
+<div class="demo-container">
+  <div class="demo-row">
+    <orio-button size="xs" icon="edit">Редагувати</orio-button>
+    <orio-button size="xs" icon="edit" variant="secondary" aria-label="Редагувати" />
+  </div>
+  <div class="demo-row">
+    <orio-button size="sm" icon="edit">Редагувати</orio-button>
+    <orio-button size="sm" icon="edit" variant="secondary" aria-label="Редагувати" />
+  </div>
+  <div class="demo-row">
+    <orio-button size="md" icon="edit">Редагувати</orio-button>
+    <orio-button size="md" icon="edit" variant="secondary" aria-label="Редагувати" />
+  </div>
+  <div class="demo-row">
+    <orio-button size="lg" icon="edit">Редагувати</orio-button>
+    <orio-button size="lg" icon="edit" variant="secondary" aria-label="Редагувати" />
+  </div>
+  <div class="demo-row">
+    <orio-button size="xl" icon="edit">Редагувати</orio-button>
+    <orio-button size="xl" icon="edit" variant="secondary" aria-label="Редагувати" />
   </div>
 </div>
 
