@@ -3,6 +3,15 @@ import { defineComponent, h, nextTick, ref } from "vue";
 import { mount } from "@vue/test-utils";
 import { useVisualViewport } from "../../src/runtime/composables/useVisualViewport";
 
+// VueUse's isIOS is a module constant; a getter lets each test pick a platform
+const platform = vi.hoisted(() => ({ ios: false }));
+vi.mock("@vueuse/core", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@vueuse/core")>()),
+  get isIOS() {
+    return platform.ios;
+  },
+}));
+
 // window.visualViewport stand-in: an EventTarget with writable metrics
 class FakeVisualViewport extends EventTarget {
   height = 800;
@@ -32,6 +41,8 @@ function mountWith(options?: Parameters<typeof useVisualViewport>[0]) {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.useRealTimers();
+  platform.ios = false;
 });
 
 describe("useVisualViewport", () => {
@@ -117,5 +128,86 @@ describe("useVisualViewport", () => {
     const second = mountWith({ active: false });
     expect(first.state.height.value).toBe(800);
     expect(second.state.height.value).toBeUndefined();
+  });
+
+  describe("iOS keyboard settle (events lag the animation)", () => {
+    function setup() {
+      platform.ios = true;
+      vi.useFakeTimers({ toFake: ["requestAnimationFrame", "performance"] });
+      const viewport = stubViewport();
+      const input = document.createElement("input");
+      document.body.append(input);
+      const mounted = mountWith();
+      return { viewport, input, ...mounted };
+    }
+
+    it("re-reads per frame after focusin without any visualViewport event", () => {
+      const { viewport, input, state, wrapper } = setup();
+      input.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+      // keyboard animates in; iOS fires no resize yet
+      viewport.height = 600;
+      vi.advanceTimersByTime(16);
+      expect(state.height.value).toBe(600);
+      viewport.height = 450;
+      vi.advanceTimersByTime(16);
+      expect(state.height.value).toBe(450);
+      wrapper.unmount();
+      input.remove();
+    });
+
+    it("re-reads offsetTop after focusout (iOS 26 stale offset)", () => {
+      const { viewport, input, state, wrapper } = setup();
+      viewport.offsetTop = 120;
+      viewport.dispatchEvent(new Event("scroll"));
+      expect(state.offsetTop.value).toBe(120);
+      input.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+      viewport.offsetTop = 0;
+      viewport.height = 800;
+      vi.advanceTimersByTime(16);
+      expect(state.offsetTop.value).toBe(0);
+      wrapper.unmount();
+      input.remove();
+    });
+
+    it("stops polling once height holds still", () => {
+      const { viewport, input, state, wrapper } = setup();
+      input.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+      vi.advanceTimersByTime(600);
+      viewport.height = 300;
+      vi.advanceTimersByTime(100);
+      expect(state.height.value).toBe(800);
+      wrapper.unmount();
+      input.remove();
+    });
+
+    it("stops polling at the cap even if height keeps moving", () => {
+      const { viewport, input, state, wrapper } = setup();
+      input.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+      for (let elapsed = 0; elapsed < 1100; elapsed += 16) {
+        viewport.height -= 0.1;
+        vi.advanceTimersByTime(16);
+      }
+      const settled = state.height.value;
+      viewport.height = 100;
+      vi.advanceTimersByTime(100);
+      expect(state.height.value).toBe(settled);
+      wrapper.unmount();
+      input.remove();
+    });
+
+    it("does nothing on focus changes off iOS", () => {
+      platform.ios = false;
+      vi.useFakeTimers({ toFake: ["requestAnimationFrame", "performance"] });
+      const viewport = stubViewport();
+      const input = document.createElement("input");
+      document.body.append(input);
+      const { state, wrapper } = mountWith();
+      input.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+      viewport.height = 450;
+      vi.advanceTimersByTime(100);
+      expect(state.height.value).toBe(800);
+      wrapper.unmount();
+      input.remove();
+    });
   });
 });

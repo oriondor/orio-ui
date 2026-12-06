@@ -60,4 +60,14 @@ watch([height, offsetTop], () => reposition());
   `top: offsetTop; height: height` covers exactly the visible area.
 - Updates on the visual viewport's `resize` and `scroll` events. iOS fires
   neither `window` resize nor scroll when it pans for the keyboard.
+- On iOS it also re-reads every animation frame after each `focusin` /
+  `focusout`, until the height holds still for 500 ms (at most 1 s). iOS
+  fires the viewport events late during the keyboard animation, and its
+  `offsetTop` can stay stale after the keyboard closes.
+- While any page scroll lock is held on iOS (`<orio-modal>`, or
+  `usePageScrollLock`), focusing a field no longer pans the page: the field
+  is scrolled into view inside its own scroll container instead. That stops
+  new pans only: an offset that was already there (pinch-zoom, a pan before
+  the lock) stays, so position overlays with the reported `offsetTop`, not
+  an assumed `0`.
 - Each call keeps its own state; listeners are removed on unmount.

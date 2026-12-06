@@ -23,6 +23,11 @@ each `Ref<number | undefined>`.
 - **Listens to `visualViewport` `resize` + `scroll`** (VueUse
   `useEventListener`, passive). iOS keyboard pans fire neither window
   `resize` nor `scroll`, only these.
+- **iOS settle loop.** On iOS only (VueUse `isIOS`), `focusin`/`focusout`
+  on `document` start a `useRafFn` loop that re-reads every frame until
+  height is unchanged for 500 ms (cap 1 s). Covers late viewport events
+  during the keyboard animation and iOS 26 stale `offsetTop` after close.
+  Non-iOS: events only, unchanged.
 - **`active` gate.** Accepts ref/getter. False → listeners removed and
   values reset; true → reads current metrics immediately, then listens.
   Pass the overlay's open state so closed instances cost nothing.
