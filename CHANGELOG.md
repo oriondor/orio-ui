@@ -7,11 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.42.0](https://github.com/oriondor/orio-ui/compare/v1.41.0...v1.42.0) (2026-12-07)
 
+feat(button-group): add ButtonGroup layout component
 
-### Features
-
-* add orio-button-group with align, block fill, wrap and auto-stacking ([#215](https://github.com/oriondor/orio-ui/issues/215)) ([f7de669](https://github.com/oriondor/orio-ui/commit/f7de66933c3681712e144d1283e1b1725c7b2352))
-
+- Adds `<orio-button-group>` to arrange `<orio-button>` items in rows or columns.
+- Adds `align` (`start`, `center`, `end`, `between`), `block` (`true`/`"equal"` or `"content"`), `vertical`, and `wrap` props. Wrapping is on by default. Setting `:wrap="false"` keeps items on one line.
+- Adds `stackBelow` (pixel value). The group measures its own width with `useElementSize`. Below the threshold, it switches to vertical, full-width layout. A zero-width measurement does not trigger stacking.
+- Uses `contain: inline-size` on measured groups so stacking does not flip back and forth.
+- Sets `data-stacked` on the group and passes a `stacked` slot prop to the default slot.
+- Sets `role="group"` and uses `label` as `aria-label`.
+- Exports `ButtonGroupProps`.
+- Changes icon-only `Button` sizing from `aspect-ratio: 1` and `line-height: 0` to a centered inline grid with `1lh` minimum tracks. Icon-only buttons now match text-button height. Icon buttons larger than `1lh` grow.
+- Adds control padding to NumberInput Horizontal and Vertical buttons. Horizontal buttons use `var(--control-px)` on all sides.
+- Adds docs (EN and UK) for ButtonGroup and a Sizes section for Button. Adds accessible labels to icon-only examples.
+- Adds a Vitest spec for ButtonGroup and agent guidance files.
 ## [1.41.0](https://github.com/oriondor/orio-ui/compare/v1.40.0...v1.41.0) (2026-12-07)
 
 ### feat: add orio-searchable-selector with in-dropdown fuzzy search ([#213](https://github.com/oriondor/orio-ui/pull/213))
