@@ -5,6 +5,41 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.41.0](https://github.com/oriondor/orio-ui/compare/v1.40.0...v1.41.0) (2026-12-07)
+
+### feat: add orio-searchable-selector with in-dropdown fuzzy search ([#213](https://github.com/oriondor/orio-ui/pull/213))
+
+feat: add orio-searchable-selector with in-dropdown fuzzy search
+
+- Adds `<orio-searchable-selector>`, a wrapper around `orio-selector`. The search field appears in the dropdown, and the trigger keeps showing the selection.
+- Supports single and multi-select, `v-model:search`, and forwarded Selector slots (except its own options-header and no-options slots).
+- Focuses the search field on open. The search clears on close.
+- Escape clears a nonempty search. If the search is empty, Selector handles Escape.
+- Typing a printable character on the trigger opens the dropdown with that character as the search.
+- The search field uses combobox semantics and `aria-activedescendant`.
+- Adds a localized empty state in English and Ukrainian.
+- Selector adds an `open()` method, an `#options-header` slot, stable option IDs, an exposed `listboxId` and `activeOptionId`, a height lock while open, and focus-out closing.
+- Selector adds Home/End handling for text fields and focus handoffs for custom triggers and addons.
+- Popover exposes `toggle` alongside `focusTrigger`.
+- `useListKeyboard.reset()` centers the highlighted row in its scroll container.
+- Fuzzy option search moves into `useOptionSearch`, shared by TaggableSelector and SearchableSelector.
+- TaggableSelector Home/End and Tab behavior changes. Its object search no longer passes the Fuse threshold of `0.3`.
+- Adds English and Ukrainian docs and agent reference updates.
+- Known limitation: after filtering, the highlight goes to the first selected match, not the best match. In multi-select, Enter can unselect that option.
+- Browser testing covers Chrome on macOS only. Safari, Firefox, Windows/Linux key mapping, screen readers, and mobile keyboards are untested.
+
+### feat: mobile keyboard support — Selector panel above the keyboard, Modal and Popover follow the visual viewport ([#216](https://github.com/oriondor/orio-ui/pull/216))
+
+feat: mobile keyboard support for selectors, modals, and popovers
+
+- feat(searchable-selector): `SearchableSelector` adds `autofocus` (default `false`). Pointer opens no longer focus the search field. Keyboard opens and type-ahead still focus it.
+- feat(modal): `Modal` fits sheets and dialogs to the visual viewport, capped at 90% of visible height. Sheets dock at the keyboard's top edge. Dialogs center above the keyboard. Without `visualViewport`, CSS keeps the `90vh`/`90dvh` fallback.
+- fix(popover): `Popover` follows visual-viewport changes and flips within the visible area. It publishes `--orio-popover-max-height`. The panel stays mounted during remeasurement, so touch scrolling is not interrupted.
+- feat(popover): `Popover` adds `presentation: anchored | panel | auto`. `auto` uses panel mode below 640px. `Selector` defaults to `auto`. `TaggableSelector` stays `anchored`.
+- fix(scroll-lock): On iOS, with a page scroll lock held, focusing a field no longer pans the visual viewport. The field scrolls into view inside its own scrollers. Other platforms and unlocked pages are unchanged.
+- docs(agents): Adds PR and commit rules for changelog-ready PRs.
+- New `useVisualViewport` composable provides reactive viewport values. It stays idle while `active` is false.
+
 ## [1.40.0](https://github.com/oriondor/orio-ui/compare/v1.39.0...v1.40.0) (2026-11-26)
 
 feat(tabs): add orio-tabs component
