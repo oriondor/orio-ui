@@ -37,7 +37,11 @@ keyboard are Selector's.
   highlight, Enter picks, Escape closes (search cleared). Detection: the
   `$attrs` keydown on the trigger arms a flag for those keys while closed
   (arrows only from a text field in a custom trigger, matching Selector);
-  the search-ref watch reads and resets it on every open/close. A custom
+  the search-ref watch reads and resets it on every open/close. A key that
+  doesn't open the list clears the flag one task later (`setTimeout`, not
+  `nextTick`: the `$attrs` listener runs before Selector's, so a microtask
+  would check before the open is even queued — that shipped in 1.41.0 and
+  broke keyboard-open focus). A custom
   `#trigger` that drops `attrs` loses keyboard-open focus too.
 - **Type-ahead:** a printable key (no Ctrl/Meta/Alt, not Space) on the
   focused trigger opens the list, focuses the search and sets it to that

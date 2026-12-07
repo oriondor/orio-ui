@@ -60,6 +60,8 @@ const optionTexts = () =>
     option.textContent?.trim(),
   );
 
+const nextTask = () => new Promise((resolve) => setTimeout(resolve));
+
 async function settle() {
   await flushPromises();
   await nextTick();
@@ -141,6 +143,9 @@ describe("SearchableSelector", () => {
     async (key) => {
       mountSearchable();
       trigger().focus();
+      // nothing queued before the key, like a real keypress: a flush still
+      // pending from mount would hide a check that runs before the open renders
+      await settle();
       press(trigger(), key);
       await settle();
       expect(document.activeElement).toBe(searchInput());
@@ -172,6 +177,7 @@ describe("SearchableSelector", () => {
     const input = document.querySelector(".custom-trigger-input")!;
     press(input, "Enter");
     await settle();
+    await nextTask();
     expect(searchInput()).toBeNull();
     document.querySelector<HTMLButtonElement>(".custom-open")!.click();
     await settle();
@@ -220,6 +226,8 @@ describe("SearchableSelector", () => {
     const button = document.querySelector<HTMLButtonElement>(".click-only")!;
     press(button, "Enter");
     await settle();
+    // a real click comes at least a task later
+    await nextTask();
     expect(searchInput()).toBeNull();
     button.click();
     await settle();
