@@ -143,6 +143,8 @@ async function onTriggerKeydown(event: KeyboardEvent) {
       <slot :name v-bind="slotProps ?? {}" />
     </template>
 
+    <!-- no matches: the listbox isn't rendered, so the combobox is collapsed
+         (an expanded combobox must name its popup in aria-controls) -->
     <template #options-header="{ listboxId, activeOptionId }">
       <div class="searchable-search-wrapper">
         <input
@@ -153,7 +155,7 @@ async function onTriggerKeydown(event: KeyboardEvent) {
           role="combobox"
           autocomplete="off"
           spellcheck="false"
-          aria-expanded="true"
+          :aria-expanded="filteredOptions.length > 0"
           aria-autocomplete="list"
           :aria-controls="filteredOptions.length ? listboxId : undefined"
           :aria-activedescendant="activeOptionId"

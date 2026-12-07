@@ -58,10 +58,13 @@ keyboard are Selector's.
   (`#trigger`, `#trigger-content`, `#trigger-label`, `#option`,
   `#options-addon`, `#no-options`). The default `#no-options` shows
   `searchableSelector.noMatches` while searching, else `selector.noOptions`.
-- **a11y:** the search input has `aria-expanded="true"`,
-  `aria-autocomplete="list"`, `aria-activedescendant` (absent when nothing
-  is highlighted) and an i18n accessible name. **`aria-controls` is omitted
-  when nothing matches** — the `ul[role=listbox]` is not rendered then.
+- **a11y:** the search input has `aria-autocomplete="list"`,
+  `aria-activedescendant` (absent when nothing is highlighted) and an i18n
+  accessible name. **When nothing matches** the `ul[role=listbox]` is not
+  rendered, so the input drops `aria-controls` and reports
+  `aria-expanded="false"` (an expanded combobox must name its popup; axe
+  `aria-required-attr`); with matches it is `aria-expanded="true"` +
+  `aria-controls` = the listbox id.
 - **Mouse picks keep focus in the search** (Selector prevents default on
   listbox `mousedown`), so arrows/Escape keep working after a click.
 

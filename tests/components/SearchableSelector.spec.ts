@@ -504,6 +504,12 @@ describe("SearchableSelector", () => {
     );
     expect(input.hasAttribute("aria-activedescendant")).toBe(false);
     expect(input.hasAttribute("aria-controls")).toBe(false);
+    // no listbox to point at: collapsed, so axe needs no aria-controls
+    expect(input.getAttribute("aria-expanded")).toBe("false");
+    await type("ban");
+    expect(input.getAttribute("aria-expanded")).toBe("true");
+    expect(input.getAttribute("aria-controls")).toBeTruthy();
+    await type("zzzz");
     press(input, "Enter");
     await settle();
     expect(wrapper!.props("modelValue")).toBeNull();
