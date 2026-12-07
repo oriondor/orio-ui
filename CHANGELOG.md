@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.42.0](https://github.com/oriondor/orio-ui/compare/v1.41.0...v1.42.0) (2026-12-07)
+
+
+### Features
+
+* add orio-button-group with align, block fill, wrap and auto-stacking ([#215](https://github.com/oriondor/orio-ui/issues/215)) ([f7de669](https://github.com/oriondor/orio-ui/commit/f7de66933c3681712e144d1283e1b1725c7b2352))
+
 ## [1.41.0](https://github.com/oriondor/orio-ui/compare/v1.40.0...v1.41.0) (2026-12-07)
 
 ### feat: add orio-searchable-selector with in-dropdown fuzzy search ([#213](https://github.com/oriondor/orio-ui/pull/213))
