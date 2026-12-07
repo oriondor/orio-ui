@@ -25,8 +25,19 @@ often used standalone.
   slot content (icon, label, icon-right are all hidden). Clicks and
   mousedown are blocked while loading.
 - **Icon-only mode is auto-detected.** When an icon is present and the
-  default slot is empty, `.icon-only` is applied → `aspect-ratio: 1`,
-  `line-height: 0`. No need to pass a prop.
+  default slot is empty, `.icon-only` is applied. No need to pass a prop.
+- **Icon-only is exactly as tall as a text button of the same size.** A
+  text button is one line box (`1lh`) + `--control-py` + border; icon-only
+  is an `inline-grid` with a `minmax(1lh, auto)` cell both ways and
+  `--control-py` on every side, so it is square at natural width
+  (md: 39×39, text md: 39 high). Stretched (`width: 100%`, block / stacked
+  `<orio-button-group>`) it widens and keeps that height — never use
+  `aspect-ratio` here. An icon larger than `1lh` (custom `#icon` size)
+  grows the cell. `1lh` follows the inherited `line-height`: a parent with
+  `line-height: 0` shrinks it to the icon. Compact overlay tiles (NumberInput
+  steppers) set their own `padding: var(--control-px)`. Several icons
+  (`icon` + `#icon-right`, or more than one element in `#icon`) sit in one
+  row (`grid-auto-flow: column`) at the same height (md: 68×39 for two).
 - **`pill` prop**: `false` by default. When `true`, swaps the button's
   `border-radius` to `var(--border-radius-pill)` (fully rounded),
   overriding the size-driven `--control-radius`. No effect when omitted.

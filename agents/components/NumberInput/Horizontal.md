@@ -40,7 +40,8 @@ contract.
   field and the side gap equals the top/bottom gap. `.controls` is a size
   container (`container-type: size`) and each button wrapper gets
   `margin-inline: calc((100cqh - var(--control-icon-size) - 2 * var(--control-px)) / 2)`
-  — the tile's own tokens, so the gap stays even at any root font size or
+  — the tile's own tokens (Horizontal sets `padding: var(--control-px)` on the
+  buttons, so the tile is icon + 2 × px), so the gap stays even at any root font size or
   token override. xs/sm fields use `xs` (18px) buttons, md and
   up use `sm` (28px) — this keeps the tile >=2px clear of the border, even in
   the 24px xs field. Don't add padding to `.controls` or fixed margins.

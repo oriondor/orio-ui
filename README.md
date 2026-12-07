@@ -18,12 +18,12 @@ orio-ui's shipped, version-pinned agent docs. Details in
 
 ## Features
 
-✨ **73 Components** - Beautiful, accessible components ready to use
+✨ **74 Components** - Beautiful, accessible components ready to use
 🎨 **Themeable** - 6 built-in accent themes with light/dark mode support
 🚀 **Auto-imported** - Works seamlessly with Nuxt's auto-import system
 📦 **Tree-shakeable** - Only bundle what you use
 🎯 **TypeScript** - Fully typed for great developer experience
-🧪 **Tested** - 73 test suites for reliability
+🧪 **Tested** - 75 test suites for reliability
 📱 **Responsive** - Mobile-first design approach
 ♿ **Accessible** - ARIA-compliant components
 🌐 **i18n** - Built-in vue-i18n support with English defaults
@@ -77,7 +77,7 @@ function handleClick() {
 
 ## What's Included
 
-### Components (73)
+### Components (74)
 
 #### Form Controls
 
@@ -100,6 +100,7 @@ function handleClick() {
 #### Interactive
 
 - **Button** - Primary, secondary, subdued variants with loading/icon support
+- **ButtonGroup** - Row or column of buttons with align, full-width fill, wrap and auto-stacking
 - **NavButton** - Navigation button component
 - **Form** - Form wrapper with validation support
 - **Modal** - Animated modal with origin morphing
@@ -271,7 +272,7 @@ npm run docs:dev
 orio-ui/
 ├── src/
 │   ├── runtime/
-│   │   ├── components/   # 73 Vue components
+│   │   ├── components/   # 74 Vue components
 │   │   ├── composables/  # 21 composables
 │   │   ├── assets/css/   # Theme CSS files
 │   │   └── utils/        # Icon registry
