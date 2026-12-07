@@ -271,7 +271,7 @@ npm run docs:dev
 orio-ui/
 ├── src/
 │   ├── runtime/
-│   │   ├── components/   # 73 Vue components
+│   │   ├── components/   # 74 Vue components
 │   │   ├── composables/  # 20 composables
 │   │   ├── assets/css/   # Theme CSS files
 │   │   └── utils/        # Icon registry
