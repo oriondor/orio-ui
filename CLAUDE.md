@@ -109,6 +109,7 @@ from the frontmatter of those docs; do not edit by hand.
 - `useToast` — shared toast queue with per-toast position, target, timeout and actions; the module mounts the host that draws it. **Read the agent doc first.**
 - `useUrlSync` — bidirectional sync between a reactive object and URL query params; SSR-safe initial read, client-only writes. **Read the agent doc first.**
 - `useValidation` — declarative rule-based form validation with reactive errors keyed by field id and auto scroll-to-first-error. **Read the agent doc first.**
+- `useVisualViewport` — reactive `window.visualViewport` height/width/offsetTop/offsetLeft (undefined when unsupported or inactive), per caller, `active` gate. **Read the agent doc first.**
 <!-- routing:end -->
 
 ## Using the library
@@ -173,6 +174,28 @@ snippet from memory of the API.
   docs/experiments/select.md`), so the next edit updates both.
 - An example that was never executed is a bug report waiting to happen: props
   that do not exist, slots with the wrong name, imports from the wrong path.
+
+## Commits and pull requests
+
+The changelog is written from each PR, so a PR's commits and description are
+release notes. CodeRabbit summarises the PR (commits, diff and description)
+per `high_level_summary_instructions` in `.coderabbit.yaml`;
+`changelog-override.yml` stores that summary in the PR body and
+`release.yml` swaps it into `CHANGELOG.md` when release-please opens the
+release PR.
+
+- **PR title starts with a conventional prefix** (`feat:`, `fix:`,
+  `feat(scope):`, …). release-please only releases a squash commit it can
+  parse, and the summary's first line keeps the prefix as written.
+- **One commit per change.** Before pushing, squash fixes, follow-ups and
+  review rounds into the commit that introduced the change
+  (`git commit --fixup=<sha>` + `git rebase -i --autosquash`). Drop a commit
+  and its revert together instead of shipping both. The summary covers every
+  commit, so leftovers become bullets that repeat or cancel each other.
+- **PR description = what changed for consumers, nothing else.** Testing
+  notes, review coverage, untested devices and known open issues go in a PR
+  comment: anything in the description can end up in the changelog (e.g.
+  "Test results were not provided" in 1.37.0).
 
 ## References
 

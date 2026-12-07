@@ -38,6 +38,32 @@ describe("Selector", () => {
     { id: 2, name: "Second" },
   ];
 
+  it("T5: passes presentation (default auto) to the popover, not the control", () => {
+    const mountWith = (props: Record<string, unknown> = {}) =>
+      mount(Selector, {
+        props: { options: stringOptions, modelValue: null, ...props },
+        global: {
+          plugins: [i18n],
+          stubs: {
+            "orio-control-element": ControlStub,
+            "orio-popover": PopoverStub,
+            "orio-icon": true,
+          },
+        },
+      });
+    const fallback = mountWith();
+    expect(fallback.findComponent(PopoverStub).attributes("presentation")).toBe(
+      "auto",
+    );
+    expect(fallback.find(".selector-trigger").attributes("presentation")).toBe(
+      undefined,
+    );
+    const anchored = mountWith({ presentation: "anchored" });
+    expect(anchored.findComponent(PopoverStub).attributes("presentation")).toBe(
+      "anchored",
+    );
+  });
+
   it("shows default placeholder when no option selected", () => {
     const wrapper = mount(Selector, {
       props: {
@@ -948,12 +974,13 @@ describe("Selector", () => {
       const withHeader = mountSelector();
       await openList(withHeader);
       const style = withHeader.get(".selector-content").attributes("style");
-      expect(style).toContain("min-height: 120px");
+      // a variable: the stylesheet caps it by the popover's room (E11)
+      expect(style).toContain("--selector-height-lock: 120px");
       withHeader.get(".selector-trigger").trigger("click");
       await nextTick();
       await openList(withHeader);
       expect(withHeader.get(".selector-content").attributes("style")).toContain(
-        "min-height: 120px",
+        "--selector-height-lock: 120px",
       );
       withHeader.unmount();
 
@@ -962,7 +989,7 @@ describe("Selector", () => {
       expect(plain.find(".selector-options-header").exists()).toBe(false);
       expect(
         plain.get(".selector-content").attributes("style") ?? "",
-      ).not.toContain("min-height");
+      ).not.toContain("--selector-height-lock");
       plain.unmount();
       heightSpy.mockRestore();
     });

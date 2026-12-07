@@ -127,6 +127,7 @@ not edit by hand.
 - **show toast, notify user, flash message, snackbar queue, undo notification, transient alert** → `useToast` (read the agent doc first)
 - **sync state to URL query params, URL-backed state, persist state in URL, shareable URL state** → `useUrlSync` (read the agent doc first)
 - **form validation, declarative form rules, field validation, error state** → `useValidation` (read the agent doc first)
+- **on-screen keyboard, mobile keyboard covers overlay, visual viewport, iOS pan, fit fixed element to visible area** → `useVisualViewport` (read the agent doc first)
 <!-- routing:end -->
 
 ---

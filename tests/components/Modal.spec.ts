@@ -602,4 +602,129 @@ describe("Modal", () => {
       expect(onUpdateShow).toHaveBeenCalledWith(false);
     });
   });
+
+  describe("visual viewport fit", () => {
+    // window.visualViewport stand-in: an EventTarget with writable metrics
+    class FakeVisualViewport extends EventTarget {
+      height = 800;
+      width = 400;
+      offsetTop = 0;
+      offsetLeft = 0;
+    }
+
+    const options = { global: { stubs: { transition: false } } };
+    const overlays = () =>
+      Array.from(document.querySelectorAll<HTMLElement>(".overlay"));
+    const heightVar = (overlay: HTMLElement) =>
+      overlay.style.getPropertyValue("--orio-visual-viewport-height");
+    const topVar = (overlay: HTMLElement) =>
+      overlay.style.getPropertyValue("--orio-visual-viewport-offset-top");
+
+    it("leaves the overlay alone without visualViewport", () => {
+      vi.stubGlobal("visualViewport", undefined);
+      mount(Modal, { props: { show: true, origin: null }, ...options });
+      const [overlay] = overlays();
+      expect(heightVar(overlay!)).toBe("");
+      expect(topVar(overlay!)).toBe("");
+      // duration vars still bound
+      expect(overlay!.style.getPropertyValue("--modal-open-duration")).toBe(
+        "500ms",
+      );
+    });
+
+    it("sizes the overlay to the visible area", () => {
+      vi.stubGlobal("visualViewport", new FakeVisualViewport());
+      mount(Modal, {
+        props: { show: true, origin: null, presentation: "sheet" },
+        ...options,
+      });
+      const [overlay] = overlays();
+      expect(heightVar(overlay!)).toBe("800px");
+      expect(topVar(overlay!)).toBe("0px");
+    });
+
+    it("tints the whole screen; only the sheet rests on the visible bottom", async () => {
+      // iOS 26 shows page content through the floating toolbar below the
+      // visible area, so the tint must not stop at the visible bottom
+      const viewport = new FakeVisualViewport();
+      vi.stubGlobal("visualViewport", viewport);
+      Object.defineProperty(document.documentElement, "clientHeight", {
+        configurable: true,
+        value: 800,
+      });
+      mount(Modal, {
+        props: { show: true, origin: null, presentation: "sheet" },
+        ...options,
+      });
+      viewport.height = 420;
+      viewport.dispatchEvent(new Event("resize"));
+      await nextTick();
+      const [overlay] = overlays();
+      expect(
+        overlay!.style.getPropertyValue("--orio-visual-viewport-bottom-gap"),
+      ).toBe("380px");
+      // no height/top override on the overlay itself: inset 0 stays
+      expect(overlay!.style.height).toBe("");
+      expect(overlay!.style.top).toBe("");
+      delete (document.documentElement as unknown as Record<string, unknown>)
+        .clientHeight;
+    });
+
+    it("follows the keyboard opening and an iOS pan", async () => {
+      const viewport = new FakeVisualViewport();
+      vi.stubGlobal("visualViewport", viewport);
+      mount(Modal, {
+        props: { show: true, origin: null, presentation: "sheet" },
+        ...options,
+      });
+      viewport.height = 420;
+      viewport.dispatchEvent(new Event("resize"));
+      viewport.offsetTop = 96;
+      viewport.dispatchEvent(new Event("scroll"));
+      await nextTick();
+      const [overlay] = overlays();
+      expect(heightVar(overlay!)).toBe("420px");
+      expect(topVar(overlay!)).toBe("96px");
+    });
+
+    it("does not listen while closed", async () => {
+      const viewport = new FakeVisualViewport();
+      vi.stubGlobal("visualViewport", viewport);
+      const add = vi.spyOn(viewport, "addEventListener");
+      const wrapper = mount(Modal, {
+        props: { show: false, origin: null },
+        ...options,
+      });
+      expect(add).not.toHaveBeenCalled();
+      await wrapper.setProps({ show: true });
+      expect(add).toHaveBeenCalledWith(
+        "resize",
+        expect.any(Function),
+        expect.anything(),
+      );
+    });
+
+    it("fits two stacked modals independently", async () => {
+      const viewport = new FakeVisualViewport();
+      vi.stubGlobal("visualViewport", viewport);
+      const first = mount(Modal, {
+        props: { show: true, origin: null },
+        ...options,
+      });
+      mount(Modal, {
+        props: { show: true, origin: null, presentation: "sheet" },
+        ...options,
+      });
+      viewport.height = 500;
+      viewport.dispatchEvent(new Event("resize"));
+      await nextTick();
+      expect(overlays().map(heightVar)).toEqual(["500px", "500px"]);
+
+      first.unmount();
+      viewport.height = 450;
+      viewport.dispatchEvent(new Event("resize"));
+      await nextTick();
+      expect(overlays().map(heightVar)).toEqual(["450px"]);
+    });
+  });
 });

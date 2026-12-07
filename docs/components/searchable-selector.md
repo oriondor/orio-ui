@@ -137,14 +137,15 @@ Single-select closes on a pick. Multi-select stays open and keeps the search, so
 While the list is open its height is locked to the height it opened with, so filtering does not shrink the popover (no jump when it is flipped above the trigger).
 
 ::: tip Mobile keyboards
-Opening the list focuses the search field, which pops the on-screen keyboard on phones. For short lists that need no search, use a plain [Selector](/components/selector).
+A click or tap opens the list with focus left on the trigger, so phones do not pop the on-screen keyboard over the list; tapping the search field focuses it as usual. Pass `autofocus` to focus the search on every open (the old behaviour). Opening from the keyboard (or by typing on the trigger) always focuses the search. Below 640px the list opens as a full-width panel resting on the keyboard, so the search and the first rows stay visible while you type. For short lists that need no search, use a plain [Selector](/components/selector).
 :::
 
 ## Keyboard
 
 | Key | Where | Action |
 | --- | ----- | ------ |
-| <kbd>Enter</kbd> / <kbd>Space</kbd> / <kbd>↓</kbd> / <kbd>↑</kbd> | Trigger | Open the list and focus the search field. |
+| <kbd>Enter</kbd> / <kbd>Space</kbd> / <kbd>↓</kbd> / <kbd>↑</kbd> | Trigger (closed) | Open the list and focus the search field (regardless of `autofocus`). |
+| <kbd>↓</kbd> / <kbd>↑</kbd>, <kbd>Enter</kbd>, <kbd>Esc</kbd> | Trigger (opened by click without `autofocus`) | Move the highlight, select it, close — the same as plain [Selector](/components/selector). Closing clears the search. |
 | Any printable character except <kbd>Space</kbd>, without <kbd>Ctrl</kbd> / <kbd>⌘</kbd> / <kbd>Alt</kbd> | Trigger | Open the list (if closed), focus the search and start it with that character. <kbd>Space</kbd> only opens the list; nothing is typed. |
 | <kbd>↓</kbd> / <kbd>↑</kbd> | Search | Move the highlighted option. |
 | <kbd>Enter</kbd> | Search | Select the highlighted option. |
@@ -168,6 +169,8 @@ Same props as [Selector](/components/selector).
 | `label`       | `string`             | —            | Label text (passed through to ControlElement).                                |
 | `size`        | `'xs'…'xl'`          | inherited    | Control size (passed through to ControlElement).                              |
 | `disabled`    | `boolean`            | `false`      | Disables the trigger: no open, no type-ahead.                                 |
+| `autofocus`   | `boolean`            | `false`      | Focus the search when the list opens by click / tap. Keyboard opens and type-ahead always focus it. |
+| `presentation` | `'anchored' \| 'panel' \| 'auto'` | `'auto'` | Below 640px the list is a full-width panel on top of the on-screen keyboard: search on top, list below. `'anchored'` keeps the dropdown at the trigger (see [Selector](/components/selector)). |
 
 ## Models
 
