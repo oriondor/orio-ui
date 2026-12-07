@@ -35,7 +35,9 @@ often used standalone.
   `aspect-ratio` here. An icon larger than `1lh` (custom `#icon` size)
   grows the cell. `1lh` follows the inherited `line-height`: a parent with
   `line-height: 0` shrinks it to the icon. Compact overlay tiles (NumberInput
-  steppers) set their own `padding: var(--control-px)`.
+  steppers) set their own `padding: var(--control-px)`. Several icons
+  (`icon` + `#icon-right`, or more than one element in `#icon`) sit in one
+  row (`grid-auto-flow: column`) at the same height (md: 68×39 for two).
 - **`pill` prop**: `false` by default. When `true`, swaps the button's
   `border-radius` to `var(--border-radius-pill)` (fully rounded),
   overriding the size-driven `--control-radius`. No effect when omitted.

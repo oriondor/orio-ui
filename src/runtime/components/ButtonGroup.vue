@@ -95,9 +95,16 @@ const fill = computed(() => props.block || stacked.value);
     contain: inline-size;
   }
 
+  /* In a column `align` is horizontal placement only: items always start at the top, even when the group is taller than its items (grid stretch, fixed height). Nested selector outranks the .align-* rules above. */
   &.vertical {
     flex-direction: column;
     align-items: flex-start;
+
+    &.align-center,
+    &.align-end,
+    &.align-between {
+      justify-content: flex-start;
+    }
 
     &.align-center {
       align-items: center;

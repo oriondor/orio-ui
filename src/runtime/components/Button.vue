@@ -120,6 +120,9 @@ function onMouseleave(event: MouseEvent) {
     display: inline-grid;
     place-items: center;
     grid-template: minmax(1lh, auto) / minmax(1lh, auto);
+    /* Several icons (#icon with more than one element, or icon + #icon-right) sit in one row, spaced by the button's gap. */
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(1lh, auto);
     padding: var(--control-py);
   }
 

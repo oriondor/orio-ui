@@ -22,7 +22,8 @@ buttons' size, variant or keyboard behaviour.
   `"content"` → full width, items sized by content, spare space shared.
   Inner `<orio-button>` buttons stretch to fill their item.
 - **`vertical`**: column; `align` is then horizontal placement
-  (`between` acts as `start`). With `block` items are full width.
+  (`between` acts as `start`); items always start at the top, even in a
+  group taller than its items. With `block` items are full width.
 - **`wrap`**: row only, **on by default** (reflow at 320px, WCAG 1.4.10);
   `:wrap="false"` keeps one line and can overflow.
 - **`stackBelow`** (px): while the group's own width is strictly below the
