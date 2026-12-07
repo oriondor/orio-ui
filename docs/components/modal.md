@@ -275,12 +275,14 @@ const showSheet = ref(false);
 
 ### CSS tokens
 
-| Token                     | Default                   | Description                                    |
-| ------------------------- | ------------------------- | ---------------------------------------------- |
-| `--modal-min-inline-size` | `380px`                   | Dialog minimum width, capped at `100% - 2rem`  |
-| `--modal-max-inline-size` | `90vw`                    | Dialog maximum width, capped at `100% - 2rem`  |
-| `--modal-max-block-size`  | `90dvh`                   | Sheet maximum height                           |
-| `--modal-radius`          | `var(--border-radius-lg)` | Corner radius (dialog; top corners of a sheet) |
+| Token                     | Default                   | Description                                                        |
+| ------------------------- | ------------------------- | ------------------------------------------------------------------ |
+| `--modal-min-inline-size` | `380px`                   | Dialog minimum width, capped at `100% - 2rem`                      |
+| `--modal-max-inline-size` | `90vw`                    | Dialog maximum width, capped at `100% - 2rem`                      |
+| `--modal-max-block-size`  | 90% of the visible height | Sheet maximum height (setting it drops the on-screen keyboard fit) |
+| `--modal-radius`          | `var(--border-radius-lg)` | Corner radius (dialog; top corners of a sheet)                     |
+
+The backdrop always covers the whole screen, while the content follows the visible area (`useVisualViewport`): on phones a sheet docks above the on-screen keyboard and a dialog centres above it, both capped at 90% of the visible height. Browsers without `visualViewport` keep `90vh` / `90dvh`.
 
 ### OriginRect Type
 

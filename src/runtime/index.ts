@@ -194,6 +194,10 @@ export {
   type ToastItem,
   type ToastDefaults,
 } from "./composables/useToast";
+export {
+  useVisualViewport,
+  type VisualViewportOptions,
+} from "./composables/useVisualViewport";
 
 // Export utils
 export { iconRegistry, type IconName } from "./utils/icon-registry";

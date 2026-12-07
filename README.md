@@ -23,7 +23,7 @@ orio-ui's shipped, version-pinned agent docs. Details in
 🚀 **Auto-imported** - Works seamlessly with Nuxt's auto-import system
 📦 **Tree-shakeable** - Only bundle what you use
 🎯 **TypeScript** - Fully typed for great developer experience
-🧪 **Tested** - 72 test suites for reliability
+🧪 **Tested** - 75 test suites for reliability
 📱 **Responsive** - Mobile-first design approach
 ♿ **Accessible** - ARIA-compliant components
 🌐 **i18n** - Built-in vue-i18n support with English defaults
@@ -131,7 +131,7 @@ function handleClick() {
 
 - **Upload** - File upload component
 
-### Composables (20)
+### Composables (21)
 
 - **useTheme** - Theme and color mode management
 - **useModal** - Modal state with animation origin tracking
@@ -273,7 +273,7 @@ orio-ui/
 ├── src/
 │   ├── runtime/
 │   │   ├── components/   # 74 Vue components
-│   │   ├── composables/  # 20 composables
+│   │   ├── composables/  # 21 composables
 │   │   ├── assets/css/   # Theme CSS files
 │   │   └── utils/        # Icon registry
 │   └── module.ts         # Nuxt Module definition

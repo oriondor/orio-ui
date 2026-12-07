@@ -7,6 +7,7 @@ import {
 } from "@vueuse/core";
 import { useI18n } from "vue-i18n";
 import { usePageScrollLock } from "../composables/usePageScrollLock";
+import { useVisualViewport } from "../composables/useVisualViewport";
 import { modalTeleportTarget } from "../utils/modal";
 import { getFocusable } from "../utils/focusable";
 
@@ -136,6 +137,30 @@ function closeOnEscape(event: KeyboardEvent) {
 
 usePageScrollLock(visible);
 
+// on-screen keyboard: the tint covers the whole screen (iOS 26 shows page
+// content through the floating toolbar below the visible area), while the
+// overlay's padding keeps the sheet / dialog inside the visible area: a sheet
+// docks above the keyboard, a dialog centres in what's left. No API → CSS
+// fallbacks apply.
+const visualViewport = useVisualViewport({ active: visible });
+
+const overlayStyle = computed(() => {
+  const { height, offsetTop } = visualViewport;
+  if (height.value === undefined) return durationVars.value;
+  return {
+    ...durationVars.value,
+    "--orio-visual-viewport-height": `${height.value}px`,
+    "--orio-visual-viewport-offset-top": `${offsetTop.value ?? 0}px`,
+    // layout bottom (the fixed overlay's own bottom) minus the visible bottom
+    "--orio-visual-viewport-bottom-gap": `${Math.max(
+      0,
+      document.documentElement.clientHeight -
+        (offsetTop.value ?? 0) -
+        height.value,
+    )}px`,
+  };
+});
+
 // focused control unmounted → focus fell to <body>, outside the overlay's
 // key handlers. The topmost open modal takes Tab / Esc back from the window.
 useEventListener("keydown", (event: KeyboardEvent) => {
@@ -240,7 +265,7 @@ const hasFooter = computed(() => {
       <div
         v-if="show"
         class="overlay"
-        :style="durationVars"
+        :style="overlayStyle"
         @click.self="show = false"
         @keydown.esc="closeOnEscape"
         @keydown.tab="trapTab"
@@ -300,6 +325,10 @@ const hasFooter = computed(() => {
 .overlay {
   position: fixed;
   inset: 0;
+  /* the tint spans the whole layout viewport; padding (set while open, when
+     supported) shrinks the area the dialog centres in to the visible one */
+  padding-block-start: var(--orio-visual-viewport-offset-top, 0px);
+  padding-block-end: var(--orio-visual-viewport-bottom-gap, 0px);
   background: rgba(0, 0, 0, 0.45);
   backdrop-filter: blur(6px);
 
@@ -335,13 +364,14 @@ const hasFooter = computed(() => {
 .modal-inner {
   display: flex;
   flex-direction: column;
-  max-height: 90vh;
+  max-height: calc(var(--orio-visual-viewport-height, 100vh) * 0.9);
 }
 
 /* sheet: docked to the bottom, full width, slides up from below */
 .modal[data-presentation="sheet"] {
   inset-inline: 0;
-  inset-block-end: 0;
+  /* rests on the visible bottom: the keyboard's top while it is up */
+  inset-block-end: var(--orio-visual-viewport-bottom-gap, 0px);
   min-inline-size: 0;
   max-inline-size: none;
   border-end-start-radius: 0;
@@ -359,7 +389,10 @@ const hasFooter = computed(() => {
 
 .modal[data-presentation="sheet"] .modal-inner {
   max-height: none;
-  max-block-size: var(--modal-max-block-size, 90dvh);
+  max-block-size: var(
+    --modal-max-block-size,
+    calc(var(--orio-visual-viewport-height, 100dvh) * 0.9)
+  );
 }
 
 .modal[data-presentation="sheet"] .modal-content {

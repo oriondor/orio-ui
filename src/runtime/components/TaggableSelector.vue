@@ -6,7 +6,10 @@ import type { TagProps } from "./Tag.vue";
 import { useOptionSearch } from "../utils/option-search";
 import { isImeComposing } from "../utils/keyboard";
 
-export interface TaggableSelectorProps extends Omit<SelectProps, "multiple"> {
+export interface TaggableSelectorProps extends Omit<
+  SelectProps,
+  "multiple" | "presentation"
+> {
   tagVariant?: TagProps["variant"];
   /** Show the "Create …" button and allow Enter-to-create when nothing
    *  matches the search. Defaults to true; pass false to disable creation. */
@@ -95,6 +98,7 @@ const selectorProps = computed(() => {
     :options="filteredOptions"
     :placeholder="props.placeholder ?? t('taggableSelector.placeholder')"
     multiple
+    presentation="anchored"
   >
     <template
       #trigger="{

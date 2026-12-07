@@ -21,11 +21,21 @@ Consumers only need it when building their own page-covering overlay
   `@vueuse/core`); the last to release unlocks it. Stacked overlays never
   unlock each other.
 - **Scrollbar compensation.** On the first lock the scrollbar width is
-  measured *before* locking and **added** to body's computed padding-right
+  measured _before_ locking and **added** to body's computed padding-right
   (stylesheet or inline), and set on `<html>` as `--orio-scrollbar-gap`.
   The last release restores body's original inline padding-right and
   removes the var.
   Gap 0 (no scrollbar, overlay scrollbars) → nothing is written.
+- **iOS focus-pan guard.** On iOS (VueUse `isIOS`) the first lock also
+  calls `preventFocusPan()` from `utils/ios-focus.ts` (port of React Aria's
+  `usePreventScroll`); the last release restores it. While held:
+  `HTMLElement.prototype.focus` is patched to always pass
+  `preventScroll: true` and then scroll the element into view inside its
+  own scroll containers (centred above the keyboard, never the window);
+  a capture `blur` listener re-runs focus on a text field `relatedTarget`
+  programmatically (so a tap goes through the patch), and on a blur to
+  nothing (keyboard "Done") parks focus on the nearest `[tabindex]`
+  ancestor (`<orio-modal>`'s dialog). Non-iOS or no lock: untouched.
 - **Immediate.** Watches `locked` with `immediate: true`, so a caller
   mounted with `locked` already true locks right away.
 - **Unlock after the leave animation, not on `show = false`.** Pass a ref
@@ -41,6 +51,12 @@ Consumers only need it when building their own page-covering overlay
   must opt in: `padding-right: var(--orio-scrollbar-gap, 0px)`.
 - Don't change body's inline padding-right while locked; the last release
   restores the value saved at lock time.
+- iOS: while locked, `el.focus()` never scrolls the page. Code that relies
+  on focus scrolling the window under an overlay won't; scroll containers
+  inside the overlay still scroll.
+- iOS: blurring to nothing moves focus to the nearest `[tabindex]`
+  ancestor. A `focusout` handler sees `relatedTarget: null` for the blur
+  itself, then a `focusin` on that ancestor.
 - Only `<body>` is locked. An overlay inside an inner scroll container
   does not lock that container.
 

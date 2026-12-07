@@ -1,5 +1,6 @@
 import { effectScope, onBeforeUnmount, watch, type Ref } from "vue";
-import { useScrollLock } from "@vueuse/core";
+import { isIOS, useScrollLock } from "@vueuse/core";
+import { preventFocusPan } from "../utils/ios-focus";
 
 // shared across every caller: first lock locks the page, last release frees
 // it, so stacked overlays don't unlock each other
@@ -7,6 +8,8 @@ let holders = 0;
 let bodyLock: Ref<boolean> | undefined;
 // body's own inline padding-right, restored on the last release
 let savedPadding = "";
+// iOS only: undoes the focus-pan guard on the last release
+let restoreFocusPan: (() => void) | undefined;
 
 // locking hides the scrollbar; pad body by its width so content doesn't jump.
 // --orio-scrollbar-gap lets consumers pad their position: fixed elements too.
@@ -27,6 +30,9 @@ function lockPage() {
   }
   bodyLock ??= effectScope(true).run(() => useScrollLock(document.body));
   if (bodyLock) bodyLock.value = true;
+  // iOS pans the visual viewport to a focused field even under the lock,
+  // pushing fixed overlays behind the keyboard
+  if (isIOS) restoreFocusPan = preventFocusPan();
 }
 
 function unlockPage() {
@@ -34,6 +40,8 @@ function unlockPage() {
   if (holders > 0) return;
 
   if (bodyLock) bodyLock.value = false;
+  restoreFocusPan?.();
+  restoreFocusPan = undefined;
   if (document.documentElement.style.getPropertyValue("--orio-scrollbar-gap")) {
     document.body.style.paddingRight = savedPadding;
   }

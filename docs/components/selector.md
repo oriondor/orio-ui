@@ -471,6 +471,7 @@ const users = [
 | `field` | `string` | `'id'` | Key field for object options (used as unique identifier) |
 | `optionName` | `string` | `undefined` | Field to display for object options |
 | `placeholder` | `string` | `'Select an option'` | Placeholder text |
+| `presentation` | `'anchored' \| 'panel' \| 'auto'` | `'auto'` | Below 640px (`auto`) the list opens as a full-width panel resting on the on-screen keyboard, at most 60% of the visible height. `'anchored'` keeps the dropdown next to the trigger on every screen. See [Popover](/components/popover) |
 
 ## Events
 

@@ -70,6 +70,7 @@ import { ref } from 'vue'
 | `position` | `string`  | `'bottom-left'` | Popover position           |
 | `offset`   | `number`  | `10`            | Distance from trigger (px) |
 | `disabled` | `boolean` | `false`         | Disable popover            |
+| `presentation` | `'anchored' \| 'panel' \| 'auto'` | `'anchored'` | `anchored` floats next to the trigger. `panel` is a full-width panel resting on the bottom of the visible area (on top of the on-screen keyboard), over a dimmed, blurred backdrop like Modal's (tap it to close), sliding up (no motion with reduced motion). `auto` = panel below 640px, decided on open and kept until closed. The panel itself has no height limit: it publishes `--orio-popover-max-height` (60% of the visible height) and your `#content` must cap itself with it (`max-height: var(--orio-popover-max-height)` plus `overflow: auto`); Selector does |
 
 ### Position Values
 
@@ -85,8 +86,9 @@ import { ref } from 'vue'
 
 ## Features
 
-- Automatic viewport detection
-- Fallback positioning if content doesn't fit
+- Automatic viewport detection: flips and clamps within the visible area, so the on-screen keyboard counts as no room (`visualViewport`, when supported)
+- Fallback positioning if content doesn't fit; when no side fits, the roomier one wins and the content gets `--orio-popover-max-height` (the room on that side) to cap itself with and scroll
+- `presentation="panel"` sets `data-presentation="panel"` on the wrapper and `--orio-popover-safe-area-bottom` (`env(safe-area-inset-bottom)` without the keyboard, `0px` with it); the `#content` slot draws the surface (top corners, bottom padding)
 - Click outside to close
 - Teleports to body
 - Handles scroll/resize events
