@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.42.1](https://github.com/oriondor/orio-ui/compare/v1.42.0...v1.42.1) (2026-12-13)
+
+fix: keyboard focus
+
+- Replace `nextTick` with `setTimeout` in `onTriggerKeydown` when clearing the unconsumed keyboard-open flag. The `$attrs` listener runs before Selector's listener, so a microtask checked the flag before the open was queued. Keyboard-open focus on the search input now works.
+- Bind the search input's `aria-expanded` to whether filtered options exist. With no matches, the input reports `aria-expanded="false"` and omits `aria-controls`, because the listbox is not rendered. With matches, it reports `true` and points `aria-controls` at the listbox.
+- Add a comment in the template that explains the collapsed combobox case.
+- Update the SearchableSelector agent documentation to match the timing and ARIA behavior.
+- Tests: add `nextTask` and settle before key presses in keyboard-open tests. Add checks that `aria-expanded` and `aria-controls` update when search results change.
 ## [1.42.0](https://github.com/oriondor/orio-ui/compare/v1.41.0...v1.42.0) (2026-12-07)
 
 feat(button-group): add ButtonGroup layout component
