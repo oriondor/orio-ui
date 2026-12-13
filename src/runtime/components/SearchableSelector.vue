@@ -107,9 +107,11 @@ async function onTriggerKeydown(event: KeyboardEvent) {
   ) {
     openedByKeyboard = true;
     // the key may not open the list (disabled, or a custom trigger that only
-    // opens on click): don't let the flag leak into the next click open. The
-    // search ref watch has consumed it by now when the list did open.
-    nextTick(() => {
+    // opens on click): don't let the flag leak into the next click open.
+    // A task, not nextTick: this listener runs before Selector's, so a
+    // microtask would check before the open has even been queued to render.
+    // By the next task the search ref watch has consumed the flag if it opened.
+    setTimeout(() => {
       if (!searchInputRef.value) openedByKeyboard = false;
     });
   }
@@ -141,6 +143,8 @@ async function onTriggerKeydown(event: KeyboardEvent) {
       <slot :name v-bind="slotProps ?? {}" />
     </template>
 
+    <!-- no matches: the listbox isn't rendered, so the combobox is collapsed
+         (an expanded combobox must name its popup in aria-controls) -->
     <template #options-header="{ listboxId, activeOptionId }">
       <div class="searchable-search-wrapper">
         <input
@@ -151,7 +155,7 @@ async function onTriggerKeydown(event: KeyboardEvent) {
           role="combobox"
           autocomplete="off"
           spellcheck="false"
-          aria-expanded="true"
+          :aria-expanded="filteredOptions.length > 0"
           aria-autocomplete="list"
           :aria-controls="filteredOptions.length ? listboxId : undefined"
           :aria-activedescendant="activeOptionId"

@@ -37,7 +37,11 @@ keyboard are Selector's.
   highlight, Enter picks, Escape closes (search cleared). Detection: the
   `$attrs` keydown on the trigger arms a flag for those keys while closed
   (arrows only from a text field in a custom trigger, matching Selector);
-  the search-ref watch reads and resets it on every open/close. A custom
+  the search-ref watch reads and resets it on every open/close. A key that
+  doesn't open the list clears the flag one task later (`setTimeout`, not
+  `nextTick`: the `$attrs` listener runs before Selector's, so a microtask
+  would check before the open is even queued — that shipped in 1.41.0 and
+  broke keyboard-open focus). A custom
   `#trigger` that drops `attrs` loses keyboard-open focus too.
 - **Type-ahead:** a printable key (no Ctrl/Meta/Alt, not Space) on the
   focused trigger opens the list, focuses the search and sets it to that
@@ -54,10 +58,13 @@ keyboard are Selector's.
   (`#trigger`, `#trigger-content`, `#trigger-label`, `#option`,
   `#options-addon`, `#no-options`). The default `#no-options` shows
   `searchableSelector.noMatches` while searching, else `selector.noOptions`.
-- **a11y:** the search input has `aria-expanded="true"`,
-  `aria-autocomplete="list"`, `aria-activedescendant` (absent when nothing
-  is highlighted) and an i18n accessible name. **`aria-controls` is omitted
-  when nothing matches** — the `ul[role=listbox]` is not rendered then.
+- **a11y:** the search input has `aria-autocomplete="list"`,
+  `aria-activedescendant` (absent when nothing is highlighted) and an i18n
+  accessible name. **When nothing matches** the `ul[role=listbox]` is not
+  rendered, so the input drops `aria-controls` and reports
+  `aria-expanded="false"` (an expanded combobox must name its popup; axe
+  `aria-required-attr`); with matches it is `aria-expanded="true"` +
+  `aria-controls` = the listbox id.
 - **Mouse picks keep focus in the search** (Selector prevents default on
   listbox `mousedown`), so arrows/Escape keep working after a click.
 
