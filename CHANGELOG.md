@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.42.1](https://github.com/oriondor/orio-ui/compare/v1.42.0...v1.42.1) (2026-12-13)
+
+
+### Bug Fixes
+
+* keyboard focus ([#218](https://github.com/oriondor/orio-ui/issues/218)) ([934b93c](https://github.com/oriondor/orio-ui/commit/934b93c2d2b77731696693f99b0d468aaa955d0d))
+
 ## [1.42.0](https://github.com/oriondor/orio-ui/compare/v1.41.0...v1.42.0) (2026-12-07)
 
 feat(button-group): add ButtonGroup layout component
